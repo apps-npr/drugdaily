@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ระบบเช็คชื่อรับยาประจำวัน</title>
 
-    <!-- รองรับไอคอนแอปบนเบราว์เซอร์ และอุปกรณ์มือถือ (iOS/Android) -->
+    <!-- รองรับไอคอนแอปบนเบราว์เซอร์ และอุปกรณ์มือถือ/แท็บเล็ต (iOS/Android) -->
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
     <meta name="mobile-web-app-capable" content="yes">
@@ -13,27 +13,1164 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ยาประจำวัน">
 
-    <link rel="stylesheet" href="style.css">
+    <!-- โหลดฟอนต์ภาษาไทย Kanit และฟอนต์ Pixel Art (Press Start 2P) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+    <!-- ไลบรารีสำหรับวาดกราฟในหน้า Dashboard -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* =========================================================
+           1. Design Tokens & ตัวแปรธีมสีหลัก
+           แก้บั๊กพื้นหลังสีขาวบน iPad/iOS Safari ด้วยการไม่ใช้
+           background-attachment: fixed และสร้างเลเยอร์พื้นหลังแยก
+        ========================================================= */
+        :root {
+            --bg-grad-1: #00F260;
+            --bg-grad-2: #0575E6;
+            --glass-bg: rgba(255, 255, 255, 0.34);
+            --glass-border: rgba(255, 255, 255, 0.65);
+            --glass-shadow: 0 10px 30px rgba(0, 48, 60, 0.16);
+
+            --text-dark: #064e3b;
+            --text-light: #ffffff;
+            --primary-color: #10b981;
+            --primary-deep: #047857;
+            --admin-color: #0284c7;
+            --admin-deep: #0c4a6e;
+            --danger-color: #ef4444;
+            --danger-deep: #7f1d1d;
+
+            --cold-bg: #dbeafe;
+            --cold-border: #3b82f6;
+            --cold-text: #1e3a8a;
+
+            --px-ink: #0f3d2e;
+            --px-font: 'Press Start 2P', monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        html {
+            min-height: 100%;
+            background-color: #059669;
+            background-image: linear-gradient(135deg, #00F260 0%, #06b6d4 48%, #0575E6 100%);
+        }
+
+        body {
+            font-family: 'Kanit', system-ui, -apple-system, sans-serif;
+            background-color: transparent;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            padding-bottom: max(90px, env(safe-area-inset-bottom));
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* เลเยอร์พื้นหลังไล่สีแบบ fixed แยกต่างหาก (รองรับ iPadOS/iOS Safari 100%) */
+        .bg-fixed-layer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: -2;
+            pointer-events: none;
+            overflow: hidden;
+            background-color: #059669;
+            background-image: linear-gradient(135deg, #00F260 0%, #06b6d4 48%, #0575E6 100%);
+        }
+
+        /* วงกลมตกแต่งพื้นหลังให้มีมิติ Glassmorphism */
+        .bg-shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(55px);
+            pointer-events: none;
+        }
+        .shape-1 {
+            width: 340px;
+            height: 340px;
+            background: rgba(255, 255, 255, 0.38);
+            top: -80px;
+            left: -70px;
+        }
+        .shape-2 {
+            width: 420px;
+            height: 420px;
+            background: rgba(3, 105, 161, 0.38);
+            bottom: -100px;
+            right: -90px;
+        }
+        .shape-3 {
+            width: 260px;
+            height: 260px;
+            background: rgba(167, 243, 208, 0.32);
+            top: 42%;
+            left: 48%;
+        }
+
+        /* =========================================================
+           2. Utilities & Pixel Icons
+        ========================================================= */
+        .text-center { text-align: center; }
+        .mt-12 { margin-top: 12px; }
+        .mt-20 { margin-top: 20px; }
+        .mb-12 { margin-bottom: 12px; }
+        .mb-20 { margin-bottom: 20px; }
+        .p-15 { padding: 15px; }
+        .hidden { display: none !important; }
+        .title-text {
+            font-weight: 700;
+            font-size: 1.45rem;
+            margin: 0 0 18px 0;
+            color: #022c22;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+        }
+        .subtitle-text {
+            font-weight: 600;
+            font-size: 1.15rem;
+            margin: 0 0 10px 0;
+            color: #022c22;
+        }
+        .status-text {
+            text-align: center;
+            font-weight: 600;
+            margin-top: 15px;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+            font-size: 1.05rem;
+        }
+
+        .px-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            image-rendering: pixelated;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .px-icon-lg {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+            image-rendering: pixelated;
+        }
+
+        /* =========================================================
+           3. Header Bar (พื้นโปร่งสีเขียวเข้ม ตัวหนังสือขาวชัดทุกอุปกรณ์)
+        ========================================================= */
+        .glass-header {
+            position: relative;
+            z-index: 10;
+            background: rgba(6, 78, 59, 0.42);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 3px solid rgba(255, 255, 255, 0.65);
+            padding: 13px 16px;
+            padding-top: max(13px, env(safe-area-inset-top));
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+        }
+        .header-inner {
+            max-width: 1280px;
+            margin: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .glass-header h1 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 600;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
+        }
+
+        .px-save-pill {
+            font-family: var(--px-font);
+            font-size: 0.55rem;
+            background: #fef9c3;
+            color: #064e3b;
+            border: 2px solid var(--px-ink);
+            box-shadow: 2px 2px 0 var(--px-ink);
+            padding: 5px 8px;
+            text-shadow: none;
+            letter-spacing: 0.5px;
+        }
+
+        /* =========================================================
+           4. Main Container & Glass Cards
+        ========================================================= */
+        main {
+            position: relative;
+            z-index: 5;
+            padding: 0 14px;
+            max-width: 1280px;
+            margin: auto;
+        }
+
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 2px solid var(--glass-border);
+            border-radius: 18px;
+            box-shadow: var(--glass-shadow);
+            padding: 20px;
+            margin-bottom: 18px;
+        }
+
+        .ward-panel {
+            padding: 16px;
+        }
+
+        .glass-inner {
+            background: rgba(255, 255, 255, 0.58);
+            border-radius: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.72);
+            padding: 15px;
+        }
+
+        .glass-input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 2px solid var(--px-ink);
+            border-radius: 10px;
+            box-shadow: 2px 2px 0 rgba(6, 78, 59, 0.25);
+            color: #022c22;
+            font-family: 'Kanit', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 500;
+            margin-bottom: 16px;
+            transition: 0.18s;
+        }
+        .glass-input:focus {
+            border-color: #0284c7;
+            outline: none;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45);
+        }
+
+        /* =========================================================
+           5. High-Contrast Pixel-Styled Buttons (แก้ปุ่มมองไม่เห็น)
+        ========================================================= */
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 680px;
+            margin: auto;
+        }
+
+        .glass-btn {
+            padding: 13px 20px;
+            font-size: 1.02rem;
+            font-family: 'Kanit', sans-serif;
+            font-weight: 600;
+            border: 3px solid var(--px-ink);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+            user-select: none;
+        }
+        .glass-btn:hover {
+            transform: translate(-1px, -1px);
+            filter: brightness(1.04);
+        }
+        .glass-btn:active {
+            transform: translate(2px, 2px);
+        }
+
+        .glass-btn.primary {
+            background: #ffffff;
+            color: #047857;
+            border-color: #064e3b;
+            box-shadow: 3px 3px 0 #064e3b;
+        }
+        .glass-btn.admin-btn {
+            background: var(--admin-color);
+            color: #ffffff;
+            border-color: var(--admin-deep);
+            box-shadow: 3px 3px 0 var(--admin-deep);
+        }
+        .glass-btn.hospital-btn {
+            background: #0d9488;
+            color: #ffffff;
+            border-color: #134e4a;
+            box-shadow: 3px 3px 0 #134e4a;
+        }
+        .glass-btn.danger {
+            background: var(--danger-color);
+            color: #ffffff;
+            border-color: var(--danger-deep);
+            box-shadow: 3px 3px 0 var(--danger-deep);
+        }
+        .glass-btn.secondary {
+            background: #475569;
+            color: #ffffff;
+            border-color: #1e293b;
+            box-shadow: 3px 3px 0 #1e293b;
+        }
+        .glass-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .small-btn {
+            padding: 8px 18px;
+            width: auto;
+            font-size: 0.95rem;
+        }
+
+        /* =========================================================
+           6. Pixel Art Quest Progress Bar
+        ========================================================= */
+        .quest-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 3px solid var(--px-ink);
+            border-radius: 8px;
+            box-shadow: 4px 4px 0 rgba(6, 78, 59, 0.35);
+        }
+        .quest-info { flex: 1; min-width: 0; }
+        .quest-title-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .px-label {
+            font-family: var(--px-font);
+            font-size: 0.62rem;
+            background: #064e3b;
+            color: #fef08a;
+            padding: 5px 8px;
+            border: 2px solid #022c22;
+            letter-spacing: 0.5px;
+        }
+        .quest-label-th {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #022c22;
+        }
+        .px-counter {
+            font-family: var(--px-font);
+            font-size: 0.72rem;
+            color: #064e3b;
+            background: #ffffff;
+            padding: 4px 8px;
+            border: 2px solid var(--px-ink);
+            margin-left: auto;
+        }
+        .px-progress-blocks {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 4px;
+            background: #e2e8f0;
+            border: 3px solid var(--px-ink);
+            padding: 4px;
+        }
+        .px-block {
+            height: 15px;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(6, 78, 59, 0.25);
+            transition: background 0.2s;
+        }
+        .px-block.filled {
+            background: #10b981;
+            border-color: #065f46;
+            box-shadow: inset 0 2px 0 #6ee7b7;
+        }
+        .px-block.called {
+            background: #fca5a5;
+            border-color: #dc2626;
+        }
+
+        .px-action-btn {
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+        .px-action-btn.ready-complete {
+            background: #10b981 !important;
+            border-color: #064e3b !important;
+            box-shadow: 3px 3px 0 #064e3b !important;
+            animation: pulseReady 1.2s infinite;
+        }
+        @keyframes pulseReady {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.14); }
+        }
+
+        .px-complete-banner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: #fef9c3;
+            color: #713f12;
+            border: 3px solid #a16207;
+            box-shadow: 4px 4px 0 rgba(113, 63, 18, 0.35);
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* =========================================================
+           7. Pixel Art Workflow Tabs & Toolbar
+        ========================================================= */
+        .px-toolbar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .px-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .px-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.88);
+            color: var(--px-ink);
+            border: 3px solid var(--px-ink);
+            border-radius: 6px;
+            box-shadow: 3px 3px 0 var(--px-ink);
+            font-family: 'Kanit', sans-serif;
+            font-size: 0.94rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+            user-select: none;
+        }
+        .px-tab:hover {
+            background: #ffffff;
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0 var(--px-ink);
+        }
+        .px-tab:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--px-ink);
+        }
+        .px-tab.active, .px-tab.active-tab {
+            background: #fef08a;
+            color: #064e3b;
+            transform: translate(1px, 1px);
+            box-shadow: 2px 2px 0 var(--px-ink);
+        }
+        .px-tab.tab-called.active {
+            background: #fee2e2;
+            border-color: #991b1b;
+            box-shadow: 2px 2px 0 #991b1b;
+            color: #991b1b;
+        }
+        .px-tab.tab-cold.active {
+            background: #dbeafe;
+            border-color: #1e3a8a;
+            box-shadow: 2px 2px 0 #1e3a8a;
+            color: #1e3a8a;
+        }
+        .px-tab.tab-done.active {
+            background: #d1fae5;
+            border-color: #065f46;
+            box-shadow: 2px 2px 0 #065f46;
+            color: #065f46;
+        }
+        .px-tab.tab-hospital {
+            background: #ccfbf1;
+            border-color: #115e59;
+            box-shadow: 3px 3px 0 #115e59;
+            color: #115e59;
+        }
+        .px-tab.tab-hospital.active {
+            background: #14b8a6;
+            border-color: #042f2e;
+            box-shadow: 2px 2px 0 #042f2e;
+            color: #ffffff;
+        }
+        .px-live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ef4444;
+            border: 1px solid #7f1d1d;
+            animation: blinkLive 1.1s infinite;
+            flex-shrink: 0;
+        }
+        @keyframes blinkLive {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        .px-tab-count {
+            font-family: var(--px-font);
+            font-size: 0.56rem;
+            background: rgba(6, 78, 59, 0.12);
+            color: inherit;
+            padding: 3px 5px;
+            border: 2px solid currentColor;
+            line-height: 1;
+        }
+
+        .px-sort-btn {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--px-ink);
+            border: 2px solid var(--px-ink);
+            box-shadow: 2px 2px 0 var(--px-ink);
+            border-radius: 6px;
+            padding: 7px 12px;
+            font-family: 'Kanit', sans-serif;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .px-sort-btn:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0 var(--px-ink);
+        }
+        .px-sort-btn.sort-default { background: #e2e8f0; }
+
+        .px-flow-hint {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: #022c22;
+            margin-bottom: 14px;
+            background: rgba(255, 255, 255, 0.55);
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: 1.5px dashed rgba(6, 78, 59, 0.35);
+        }
+        .hint-chip {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+        .chip-cold { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+        .chip-call { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .chip-done { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+        .chip-hosp { background: #ccfbf1; color: #115e59; border-color: #5eead4; }
+        .hint-arrow { opacity: 0.6; font-size: 0.7rem; }
+
+        /* =========================================================
+           8. Ward Grid (2 -> 3 -> 4 -> 6 คอลัมน์)
+        ========================================================= */
+        .ward-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .px-empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 36px 16px;
+            background: rgba(255, 255, 255, 0.65);
+            border: 2px dashed rgba(6, 78, 59, 0.4);
+            border-radius: 10px;
+            color: #022c22;
+            font-weight: 500;
+            font-size: 1rem;
+        }
+
+        .ward-card {
+            background: rgba(255, 255, 255, 0.68);
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            border-radius: 12px;
+            box-shadow: 0 4px 0 rgba(6, 78, 59, 0.16);
+            padding: 12px 8px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease;
+            user-select: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            min-width: 0;
+        }
+        .ward-card:hover {
+            background: rgba(255, 255, 255, 0.82);
+        }
+        .ward-card:active { transform: scale(0.97); }
+
+        .ward-top-badge {
+            min-height: 20px;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .px-mini-badge {
+            font-family: 'Kanit', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid currentColor;
+            line-height: 1.3;
+        }
+        .badge-top-called {
+            background: #ef4444;
+            color: white;
+            border-color: #7f1d1d;
+        }
+        .badge-top-cold {
+            background: #2563eb;
+            color: white;
+            border-color: #1e3a8a;
+        }
+
+        .ward-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: #022c22;
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .ward-card .time-stamp {
+            font-size: 0.86rem;
+            font-weight: 500;
+            color: #065f46;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 6px;
+            padding: 3px 4px;
+            margin-bottom: 6px;
+        }
+
+        /* ปุ่มยาเย็น (โทนฟ้า — อยู่ตำแหน่งเดิมไม่เด้ง) */
+        .cold-btn {
+            margin-top: 6px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            border: 1.5px dashed rgba(6, 78, 59, 0.45);
+            background: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-family: 'Kanit', sans-serif;
+            font-weight: 500;
+            color: var(--text-dark);
+            transition: all 0.15s;
+            width: 92%;
+            margin-left: auto;
+            margin-right: auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+        .cold-btn:hover {
+            background: #dbeafe;
+            border-color: #2563eb;
+            color: #1e3a8a;
+        }
+
+        .ward-card.has-cold-med {
+            background: var(--cold-bg) !important;
+            border: 2px solid var(--cold-border) !important;
+            box-shadow: 0 4px 0 rgba(37, 99, 235, 0.38) !important;
+        }
+        .ward-card.has-cold-med h3 { color: var(--cold-text) !important; }
+        .ward-card.has-cold-med .time-stamp {
+            background: rgba(255, 255, 255, 0.92) !important;
+            color: var(--cold-text) !important;
+            font-weight: 600;
+        }
+        .ward-card.has-cold-med .cold-btn {
+            background: #2563eb;
+            border: 2px solid #1e3a8a;
+            color: white;
+            font-weight: 600;
+        }
+
+        /* ปุ่มเบอร์โทร (กดแล้วกรอบแดง + เด้งขึ้นบนสุด + พยาบาลเดินมารับในห้องยา) */
+        .ward-phone {
+            font-size: 0.9rem;
+            color: #022c22;
+            margin: 2px auto 0;
+            font-weight: 600;
+            font-family: 'Kanit', sans-serif;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 2px solid rgba(6, 78, 59, 0.28);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all 0.15s;
+            max-width: 100%;
+        }
+        .ward-phone:hover {
+            background: #ffffff;
+            border-color: #064e3b;
+            transform: translateY(-1px);
+        }
+        .ward-phone:active { transform: scale(0.96); }
+
+        .ward-card.has-cold-med .ward-phone {
+            color: var(--cold-text);
+            border-color: rgba(30, 58, 138, 0.35);
+        }
+
+        .ward-card.called-ward {
+            border: 3px solid #ef4444 !important;
+            box-shadow: 0 0 0 2px #fee2e2, 4px 4px 0 rgba(220, 38, 38, 0.45) !important;
+        }
+        .ward-card.called-ward .ward-phone {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #ef4444;
+        }
+        .ward-card.called-ward .time-stamp {
+            background: #fef2f2;
+            color: #b91c1c;
+            font-weight: 600;
+        }
+        .ward-card.has-cold-med.called-ward .time-stamp {
+            background: rgba(255, 255, 255, 0.94) !important;
+            color: #1e3a8a !important;
+        }
+
+        /* สถานะรับยาแล้ว */
+        .ward-card.completed {
+            background: #f0fdf4 !important;
+            border: 2px solid #10b981 !important;
+            box-shadow: 0 4px 0 rgba(16, 185, 129, 0.3) !important;
+        }
+        .ward-card.completed h3 { color: #059669 !important; }
+        .ward-card.completed .time-stamp {
+            background: #d1fae5 !important;
+            color: #065f46 !important;
+            font-weight: 600 !important;
+        }
+        .ward-card.completed .cold-btn { display: none !important; }
+        .ward-card.completed .ward-phone {
+            pointer-events: none;
+            opacity: 0.62;
+            background: transparent;
+            border-color: rgba(6, 78, 59, 0.14);
+            color: #065f46;
+        }
+
+        /* =========================================================
+           9. Pixel Art Hospital Pharmacy Live View
+        ========================================================= */
+        .hospital-panel {
+            background: rgba(255, 255, 255, 0.85);
+            border: 3px solid var(--px-ink);
+            border-radius: 10px;
+            box-shadow: 4px 4px 0 rgba(6, 78, 59, 0.32);
+            padding: 14px;
+        }
+
+        .hospital-top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .hospital-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: #064e3b;
+            font-size: 1.08rem;
+        }
+        .hospital-title .px-tag {
+            font-family: var(--px-font);
+            font-size: 0.56rem;
+            background: #0f766e;
+            color: #fef08a;
+            padding: 4px 7px;
+            border: 2px solid #042f2e;
+        }
+
+        .hospital-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .px-ctrl-btn {
+            font-family: 'Kanit', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            background: #f8fafc;
+            color: #0f3d2e;
+            border: 2px solid #0f3d2e;
+            border-radius: 5px;
+            box-shadow: 2px 2px 0 #0f3d2e;
+            cursor: pointer;
+            transition: transform 0.08s ease;
+            white-space: nowrap;
+        }
+        .px-ctrl-btn:active {
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0 #0f3d2e;
+        }
+        .px-ctrl-btn.is-on {
+            background: #fef08a;
+            color: #064e3b;
+        }
+        .px-ctrl-btn.is-demo {
+            background: #ccfbf1;
+            border-color: #0f766e;
+            color: #115e59;
+        }
+        .px-ctrl-btn.is-demo.is-on {
+            background: #14b8a6;
+            color: #ffffff;
+            border-color: #042f2e;
+        }
+
+        .hospital-canvas-frame {
+            width: 100%;
+            max-width: 100%;
+            background: #0f172a;
+            border: 4px solid #0f3d2e;
+            border-radius: 6px;
+            box-shadow: inset 0 0 0 2px #e2e8f0, 0 6px 18px rgba(0, 0, 0, 0.16);
+            overflow: hidden;
+            position: relative;
+        }
+        #hospitalCanvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 16 / 9;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            cursor: pointer;
+        }
+
+        .hospital-tip-bar {
+            font-size: 0.78rem;
+            color: #334155;
+            text-align: center;
+            margin: 8px 0 10px;
+            font-weight: 500;
+        }
+
+        .staff-status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .staff-card {
+            background: #f8fafc;
+            border: 2px solid #0f3d2e;
+            border-radius: 6px;
+            padding: 8px 10px;
+            box-shadow: 2px 2px 0 rgba(15, 61, 46, 0.25);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .staff-dot {
+            width: 12px;
+            height: 12px;
+            border: 2px solid #0f3d2e;
+            flex-shrink: 0;
+        }
+        .staff-dot.dot-phar { background: #10b981; }
+        .staff-dot.dot-t1 { background: #2dd4bf; }
+        .staff-dot.dot-t2 { background: #60a5fa; }
+        .staff-dot.dot-nurse { background: #f43f5e; }
+        .staff-text { min-width: 0; }
+        .staff-name {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #022c22;
+            line-height: 1.2;
+        }
+        .staff-task {
+            font-size: 0.78rem;
+            color: #475569;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hospital-log-box {
+            margin-top: 10px;
+            background: #0f3d2e;
+            color: #ecfdf5;
+            border: 2px solid #022c22;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            max-height: 86px;
+            overflow-y: auto;
+        }
+        .hospital-log-item {
+            padding: 2px 0;
+            border-bottom: 1px dashed rgba(167, 243, 208, 0.25);
+            display: flex;
+            gap: 8px;
+        }
+        .hospital-log-item:last-child { border-bottom: none; }
+        .log-time {
+            color: #fde047;
+            font-family: monospace;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* =========================================================
+           10. Dashboard Analytics UI
+        ========================================================= */
+        .header-dash {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.65);
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            gap: 10px;
+        }
+        .dash-tabs { display: flex; gap: 10px; }
+        .dash-tabs .px-tab { flex: 1; justify-content: center; }
+
+        .filters { display: flex; flex-direction: column; gap: 0; }
+        .filters select { margin-bottom: 10px; }
+
+        .stats-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+        }
+        .stat-box { text-align: center; }
+        .stat-label { margin: 0 0 5px 0; font-size: 0.95rem; font-weight: 500; color: #064e3b; }
+        .stat-value { margin: 0; font-size: 1.55rem; color: var(--primary-deep); font-weight: 700; }
+
+        .history-list { max-height: 300px; overflow-y: auto; }
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px;
+            border-bottom: 1px dashed rgba(0, 0, 0, 0.14);
+            font-size: 0.98rem;
+            font-weight: 500;
+        }
+        .history-item:last-child { border-bottom: none; }
+
+        .z-pattern-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .ranking-list { padding-left: 20px; margin: 0; font-size: 0.96rem; font-weight: 500; }
+        .ranking-list li { margin-bottom: 8px; }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px dashed rgba(6, 78, 59, 0.2);
+        }
+        .leaderboard-item:last-child { border-bottom: none; }
+
+        .ward-card.readonly { cursor: default; }
+        .ward-card.readonly:active { transform: none; }
+        .ward-card.readonly .ward-phone { pointer-events: none; cursor: default; }
+
+        .daily-resp-badge {
+            font-size: 0.78rem;
+            font-weight: 600;
+            margin-top: 5px;
+            padding: 3px 6px;
+            border-radius: 6px;
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .daily-resp-badge.resp-fast {
+            background: #e0f2fe;
+            color: #075985;
+            border-color: #7dd3fc;
+        }
+        .daily-resp-badge.resp-miss {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fcd34d;
+        }
+
+        /* =========================================================
+           11. Pixel Toast, Floating Badge & Custom Modal (แทน alert/confirm)
+        ========================================================= */
+        .px-toast {
+            position: fixed;
+            bottom: 74px;
+            left: 16px;
+            background: #064e3b;
+            color: #fef08a;
+            border: 3px solid #fef08a;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            z-index: 1100;
+            max-width: calc(100vw - 32px);
+        }
+
+        .glass-badge {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            background: rgba(255, 255, 255, 0.94);
+            color: var(--text-dark);
+            border: 2px solid var(--px-ink);
+            box-shadow: 3px 3px 0 rgba(6, 78, 59, 0.35);
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            z-index: 1000;
+        }
+
+        .px-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 44, 34, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 2000;
+        }
+        .px-modal-box {
+            width: 100%;
+            max-width: 440px;
+            background: #ffffff;
+            color: #022c22;
+            border: 4px solid #064e3b;
+            border-radius: 10px;
+            box-shadow: 6px 6px 0 #022c22;
+            padding: 20px;
+        }
+        .px-modal-title {
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #064e3b;
+            margin: 0 0 10px 0;
+        }
+        .px-modal-msg {
+            font-size: 0.98rem;
+            line-height: 1.5;
+            white-space: pre-line;
+            margin: 0 0 18px 0;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+        .px-modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        .px-modal-actions .glass-btn {
+            width: auto;
+            min-width: 100px;
+            padding: 10px 18px;
+        }
+
+        /* =========================================================
+           12. Responsive Breakpoints
+        ========================================================= */
+        @media (min-width: 600px) {
+            .ward-grid { grid-template-columns: repeat(3, 1fr); }
+            .filters { flex-direction: row; gap: 15px; }
+            .filters select { margin-bottom: 0; }
+            .z-pattern-grid { grid-template-columns: 1fr 1fr; }
+            .btn-group { flex-direction: row; }
+            .px-toast { bottom: 20px; }
+            .staff-status-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        @media (min-width: 780px) {
+            .quest-bar { flex-direction: row; align-items: center; }
+            .px-action-btn { width: auto; padding: 12px 22px; }
+            .px-toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+        }
+
+        @media (min-width: 900px) {
+            .ward-grid { grid-template-columns: repeat(4, 1fr); }
+        }
+
+        @media (min-width: 1120px) {
+            .ward-grid { grid-template-columns: repeat(6, 1fr); }
+        }
+    </style>
 </head>
 <body>
-    <!-- ชั้นพื้นหลังแยกเฉพาะ แก้บั๊ก Safari/iPad พื้นหลังสีขาวทับ -->
-    <div class="app-bg" aria-hidden="true">
+    <!-- เลเยอร์พื้นหลังไล่สี fixed แยกต่างหาก แก้บั๊กพื้นหลังขาวบน iPad Safari -->
+    <div class="bg-fixed-layer" aria-hidden="true">
         <div class="bg-shape shape-1"></div>
         <div class="bg-shape shape-2"></div>
         <div class="bg-shape shape-3"></div>
     </div>
 
+    <!-- Header -->
     <header class="glass-header">
         <div class="header-inner">
             <svg class="px-icon-lg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="5" y="2" width="6" height="1" fill="#064e3b"/>
+                <rect x="5" y="2" width="6" height="1" fill="#022c22"/>
                 <rect x="4" y="3" width="8" height="5" fill="#ef4444"/>
                 <rect x="4" y="8" width="8" height="5" fill="#ffffff"/>
-                <rect x="3" y="3" width="1" height="10" fill="#064e3b"/>
-                <rect x="12" y="3" width="1" height="10" fill="#064e3b"/>
-                <rect x="5" y="13" width="6" height="1" fill="#064e3b"/>
+                <rect x="3" y="3" width="1" height="10" fill="#022c22"/>
+                <rect x="12" y="3" width="1" height="10" fill="#022c22"/>
+                <rect x="5" y="13" width="6" height="1" fill="#022c22"/>
                 <rect x="5" y="4" width="2" height="2" fill="#fca5a5"/>
             </svg>
             <h1 id="currentDate">กำลังโหลดวันที่...</h1>
@@ -50,229 +1187,226 @@
             </select>
             <div class="btn-group">
                 <button id="startShiftBtn" type="button" class="glass-btn primary">เริ่มการทำงาน</button>
-                <button id="showLoginBtn" type="button" class="glass-btn admin-btn">สถิติ (Admin)</button>
-            </div>
-            <div class="setup-extra">
-                <button id="previewHospitalBtn" type="button" class="px-preview-btn">
-                    <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                        <rect x="2" y="5" width="12" height="9" fill="#f8fafc"/>
-                        <rect x="1" y="5" width="1" height="9" fill="#064e3b"/>
-                        <rect x="14" y="5" width="1" height="9" fill="#064e3b"/>
-                        <rect x="2" y="14" width="12" height="1" fill="#064e3b"/>
-                        <rect x="3" y="2" width="10" height="3" fill="#10b981"/>
-                        <rect x="7" y="6" width="2" height="5" fill="#ef4444"/>
-                        <rect x="5" y="8" width="6" height="1" fill="#ef4444"/>
-                        <rect x="6" y="11" width="4" height="3" fill="#60a5fa"/>
-                    </svg>
-                    <span>ดูบรรยากาศห้องยา (Pixel Art)</span>
-                </button>
+                <button id="showLoginBtn" type="button" class="glass-btn admin-btn">📊 สถิติ (Admin)</button>
+                <button id="previewHospitalBtn" type="button" class="glass-btn hospital-btn">🏥 ดูห้องยา Pixel</button>
             </div>
         </section>
 
         <!-- หน้าปฏิบัติงานหลัก -->
         <section id="workSection" class="hidden">
-            <!-- แถบสลับโหมดหลัก: เช็ครายชื่อ Ward <-> บรรยากาศห้องยา Pixel Art -->
-            <div id="mainModeTabs" class="mode-switcher">
-                <button id="modeTabChecklist" type="button" class="mode-tab active">
-                    <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                        <rect x="3" y="2" width="10" height="12" fill="#fefce8"/>
-                        <rect x="2" y="2" width="1" height="12" fill="#064e3b"/>
-                        <rect x="13" y="2" width="1" height="12" fill="#064e3b"/>
-                        <rect x="3" y="1" width="10" height="1" fill="#064e3b"/>
-                        <rect x="3" y="14" width="10" height="1" fill="#064e3b"/>
-                        <rect x="5" y="5" width="2" height="2" fill="#10b981"/>
-                        <rect x="8" y="5" width="3" height="1" fill="#064e3b"/>
-                        <rect x="5" y="9" width="2" height="2" fill="#3b82f6"/>
-                        <rect x="8" y="9" width="3" height="1" fill="#064e3b"/>
-                    </svg>
-                    <span>เช็ครับยาประจำวัน</span>
-                    <span id="modeChecklistCount" class="px-tab-count">0/12</span>
-                </button>
-                <button id="modeTabHospital" type="button" class="mode-tab mode-tab-hosp">
-                    <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                        <rect x="2" y="5" width="12" height="9" fill="#ffffff"/>
-                        <rect x="1" y="5" width="1" height="9" fill="#064e3b"/>
-                        <rect x="14" y="5" width="1" height="9" fill="#064e3b"/>
-                        <rect x="2" y="14" width="12" height="1" fill="#064e3b"/>
-                        <rect x="2" y="2" width="12" height="3" fill="#059669"/>
-                        <rect x="1" y="2" width="14" height="1" fill="#064e3b"/>
-                        <rect x="7" y="6" width="2" height="4" fill="#ef4444"/>
-                        <rect x="6" y="7" width="4" height="2" fill="#ef4444"/>
-                        <rect x="6" y="11" width="4" height="3" fill="#3b82f6"/>
-                    </svg>
-                    <span>บรรยากาศห้องยา (Pixel)</span>
-                    <span class="px-live-dot">LIVE</span>
-                </button>
-                <button id="hospBackToSetupBtn" type="button" class="px-back-btn hidden">← กลับหน้าเลือกชื่อ</button>
+            <!-- แถบ Pixel Art Quest Bar + ปุ่มจบงาน -->
+            <div class="glass-card quest-bar">
+                <div class="quest-info">
+                    <div class="quest-title-row">
+                        <span class="px-label">QUEST</span>
+                        <span class="quest-label-th">เช็คชื่อรับยาประจำวัน</span>
+                        <span id="questProgressText" class="px-counter">0/12</span>
+                    </div>
+                    <div id="questProgressBar" class="px-progress-blocks" aria-label="ความคืบหน้าการรับยา"></div>
+                </div>
+                <button id="endShiftBtn" type="button" class="glass-btn danger px-action-btn">จบการทำงานและบันทึก</button>
             </div>
 
-            <!-- มุมมองที่ 1: เช็ครับยาประจำวัน -->
-            <div id="checklistView">
-                <!-- แถบ Pixel Art Quest Bar + ปุ่มจบงาน -->
-                <div class="glass-card quest-bar">
-                    <div class="quest-info">
-                        <div class="quest-title-row">
-                            <span class="px-label">QUEST</span>
-                            <span class="quest-label-th">เช็คชื่อรับยาประจำวัน</span>
-                            <span id="questProgressText" class="px-counter">0/12</span>
-                        </div>
-                        <div id="questProgressBar" class="px-progress-blocks" aria-label="ความคืบหน้าการรับยา"></div>
-                    </div>
-                    <button id="endShiftBtn" type="button" class="glass-btn danger px-action-btn">จบการทำงานและบันทึก</button>
-                </div>
+            <!-- แบนเนอร์แจ้งเตือนเมื่อรับยาครบทุก Ward -->
+            <div id="allDoneBanner" class="px-complete-banner hidden">
+                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="3" y="2" width="10" height="2" fill="#facc15"/>
+                    <rect x="4" y="4" width="8" height="4" fill="#eab308"/>
+                    <rect x="6" y="8" width="4" height="3" fill="#ca8a04"/>
+                    <rect x="4" y="11" width="8" height="2" fill="#713f12"/>
+                    <rect x="2" y="3" width="2" height="3" fill="#fde047"/>
+                    <rect x="12" y="3" width="2" height="3" fill="#fde047"/>
+                </svg>
+                <span>MISSION CLEAR! รับยาครบทั้ง 12 Ward แล้ว — กดปุ่ม "จบการทำงานและบันทึก" ได้เลยครับ</span>
+            </div>
 
-                <!-- แบนเนอร์แจ้งเตือนเมื่อรับยาครบทุก Ward -->
-                <div id="allDoneBanner" class="px-complete-banner hidden">
-                    <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                        <rect x="3" y="2" width="10" height="2" fill="#facc15"/>
-                        <rect x="4" y="4" width="8" height="4" fill="#eab308"/>
-                        <rect x="6" y="8" width="4" height="3" fill="#ca8a04"/>
-                        <rect x="4" y="11" width="8" height="2" fill="#713f12"/>
-                        <rect x="2" y="3" width="2" height="3" fill="#fde047"/>
-                        <rect x="12" y="3" width="2" height="3" fill="#fde047"/>
-                    </svg>
-                    <span>MISSION CLEAR! รับยาครบทั้ง 12 Ward แล้ว — กดปุ่ม "จบการทำงานและบันทึก" ได้เลยครับ</span>
-                </div>
-
-                <div class="glass-card ward-panel">
-                    <!-- แถบ Pixel Art Workflow Tabs -->
-                    <div class="px-toolbar">
-                        <div id="workflowTabs" class="px-tabs" role="tablist" aria-label="ตัวกรองสถานะหอผู้ป่วย">
-                            <button type="button" class="px-tab active" data-tab="all" role="tab" aria-selected="true">
-                                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                                    <rect x="2" y="2" width="5" height="5" fill="#064e3b"/>
-                                    <rect x="9" y="2" width="5" height="5" fill="#10b981"/>
-                                    <rect x="2" y="9" width="5" height="5" fill="#3b82f6"/>
-                                    <rect x="9" y="9" width="5" height="5" fill="#ef4444"/>
-                                </svg>
-                                <span>ทั้งหมด</span>
-                                <span id="countAll" class="px-tab-count">12</span>
-                            </button>
-                            <button type="button" class="px-tab" data-tab="wait" role="tab" aria-selected="false">
-                                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                                    <rect x="4" y="2" width="8" height="2" fill="#92400e"/>
-                                    <rect x="3" y="4" width="10" height="10" fill="#fef3c7"/>
-                                    <rect x="2" y="4" width="1" height="10" fill="#78350f"/>
-                                    <rect x="13" y="4" width="1" height="10" fill="#78350f"/>
-                                    <rect x="3" y="14" width="10" height="1" fill="#78350f"/>
-                                    <rect x="5" y="7" width="6" height="1" fill="#78350f"/>
-                                    <rect x="5" y="10" width="4" height="1" fill="#78350f"/>
-                                </svg>
-                                <span>รอโทร</span>
-                                <span id="countWait" class="px-tab-count">12</span>
-                            </button>
-                            <button type="button" class="px-tab tab-called" data-tab="called" role="tab" aria-selected="false">
-                                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                                    <rect x="3" y="2" width="4" height="4" fill="#ef4444"/>
-                                    <rect x="4" y="6" width="2" height="3" fill="#ef4444"/>
-                                    <rect x="5" y="8" width="3" height="3" fill="#ef4444"/>
-                                    <rect x="7" y="10" width="3" height="2" fill="#ef4444"/>
-                                    <rect x="10" y="9" width="4" height="4" fill="#ef4444"/>
-                                    <rect x="10" y="2" width="2" height="2" fill="#f59e0b"/>
-                                    <rect x="12" y="4" width="2" height="2" fill="#f59e0b"/>
-                                </svg>
-                                <span>โทรแล้ว</span>
-                                <span id="countCalled" class="px-tab-count">0</span>
-                            </button>
-                            <button type="button" class="px-tab tab-cold" data-tab="cold" role="tab" aria-selected="false">
-                                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                                    <rect x="5" y="2" width="6" height="1" fill="#1e3a8a"/>
-                                    <rect x="4" y="3" width="1" height="2" fill="#1e3a8a"/>
-                                    <rect x="11" y="3" width="1" height="2" fill="#1e3a8a"/>
-                                    <rect x="2" y="5" width="12" height="9" fill="#3b82f6"/>
-                                    <rect x="2" y="5" width="12" height="2" fill="#93c5fd"/>
-                                    <rect x="7" y="8" width="2" height="5" fill="#ffffff"/>
-                                    <rect x="5" y="10" width="6" height="1" fill="#ffffff"/>
-                                    <rect x="1" y="5" width="1" height="9" fill="#1e3a8a"/>
-                                    <rect x="14" y="5" width="1" height="9" fill="#1e3a8a"/>
-                                    <rect x="2" y="14" width="12" height="1" fill="#1e3a8a"/>
-                                </svg>
-                                <span>มียาเย็น</span>
-                                <span id="countCold" class="px-tab-count">0</span>
-                            </button>
-                            <button type="button" class="px-tab tab-done" data-tab="done" role="tab" aria-selected="false">
-                                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                                    <rect x="2" y="2" width="12" height="12" fill="#10b981"/>
-                                    <rect x="2" y="1" width="12" height="1" fill="#064e3b"/>
-                                    <rect x="2" y="14" width="12" height="1" fill="#064e3b"/>
-                                    <rect x="1" y="2" width="1" height="12" fill="#064e3b"/>
-                                    <rect x="14" y="2" width="1" height="12" fill="#064e3b"/>
-                                    <rect x="4" y="8" width="2" height="2" fill="#ffffff"/>
-                                    <rect x="6" y="10" width="2" height="2" fill="#ffffff"/>
-                                    <rect x="8" y="8" width="2" height="2" fill="#ffffff"/>
-                                    <rect x="10" y="6" width="2" height="2" fill="#ffffff"/>
-                                </svg>
-                                <span>รับยาแล้ว</span>
-                                <span id="countDone" class="px-tab-count">0</span>
-                            </button>
-                        </div>
-                        <button id="sortModeBtn" type="button" class="px-sort-btn" title="สลับวิธีเรียงลำดับการ์ด">
-                            ⇅ คิวโทรอยู่บนสุด
+            <div class="glass-card ward-panel">
+                <!-- แถบ Pixel Art Workflow Tabs -->
+                <div class="px-toolbar">
+                    <div id="workflowTabs" class="px-tabs" role="tablist" aria-label="ตัวกรองสถานะและมุมมองห้องยา">
+                        <button type="button" class="px-tab active" data-tab="all" role="tab" aria-selected="true">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="2" y="2" width="5" height="5" fill="#064e3b"/>
+                                <rect x="9" y="2" width="5" height="5" fill="#10b981"/>
+                                <rect x="2" y="9" width="5" height="5" fill="#3b82f6"/>
+                                <rect x="9" y="9" width="5" height="5" fill="#ef4444"/>
+                            </svg>
+                            <span>ทั้งหมด</span>
+                            <span id="countAll" class="px-tab-count">12</span>
+                        </button>
+                        <button type="button" class="px-tab" data-tab="wait" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="4" y="2" width="8" height="2" fill="#92400e"/>
+                                <rect x="3" y="4" width="10" height="10" fill="#fef3c7"/>
+                                <rect x="2" y="4" width="1" height="10" fill="#78350f"/>
+                                <rect x="13" y="4" width="1" height="10" fill="#78350f"/>
+                                <rect x="3" y="14" width="10" height="1" fill="#78350f"/>
+                                <rect x="5" y="7" width="6" height="1" fill="#78350f"/>
+                                <rect x="5" y="10" width="4" height="1" fill="#78350f"/>
+                            </svg>
+                            <span>รอโทร</span>
+                            <span id="countWait" class="px-tab-count">12</span>
+                        </button>
+                        <button type="button" class="px-tab tab-called" data-tab="called" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="3" y="2" width="4" height="4" fill="#ef4444"/>
+                                <rect x="4" y="6" width="2" height="3" fill="#ef4444"/>
+                                <rect x="5" y="8" width="3" height="3" fill="#ef4444"/>
+                                <rect x="7" y="10" width="3" height="2" fill="#ef4444"/>
+                                <rect x="10" y="9" width="4" height="4" fill="#ef4444"/>
+                                <rect x="10" y="2" width="2" height="2" fill="#f59e0b"/>
+                                <rect x="12" y="4" width="2" height="2" fill="#f59e0b"/>
+                            </svg>
+                            <span>โทรแล้ว</span>
+                            <span id="countCalled" class="px-tab-count">0</span>
+                        </button>
+                        <button type="button" class="px-tab tab-cold" data-tab="cold" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="5" y="2" width="6" height="1" fill="#1e3a8a"/>
+                                <rect x="4" y="3" width="1" height="2" fill="#1e3a8a"/>
+                                <rect x="11" y="3" width="1" height="2" fill="#1e3a8a"/>
+                                <rect x="2" y="5" width="12" height="9" fill="#3b82f6"/>
+                                <rect x="2" y="5" width="12" height="2" fill="#93c5fd"/>
+                                <rect x="7" y="8" width="2" height="5" fill="#ffffff"/>
+                                <rect x="5" y="10" width="6" height="1" fill="#ffffff"/>
+                                <rect x="1" y="5" width="1" height="9" fill="#1e3a8a"/>
+                                <rect x="14" y="5" width="1" height="9" fill="#1e3a8a"/>
+                                <rect x="2" y="14" width="12" height="1" fill="#1e3a8a"/>
+                            </svg>
+                            <span>มียาเย็น</span>
+                            <span id="countCold" class="px-tab-count">0</span>
+                        </button>
+                        <button type="button" class="px-tab tab-done" data-tab="done" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="2" y="2" width="12" height="12" fill="#10b981"/>
+                                <rect x="2" y="1" width="12" height="1" fill="#064e3b"/>
+                                <rect x="2" y="14" width="12" height="1" fill="#064e3b"/>
+                                <rect x="1" y="2" width="1" height="12" fill="#064e3b"/>
+                                <rect x="14" y="2" width="1" height="12" fill="#064e3b"/>
+                                <rect x="4" y="8" width="2" height="2" fill="#ffffff"/>
+                                <rect x="6" y="10" width="2" height="2" fill="#ffffff"/>
+                                <rect x="8" y="8" width="2" height="2" fill="#ffffff"/>
+                                <rect x="10" y="6" width="2" height="2" fill="#ffffff"/>
+                            </svg>
+                            <span>รับยาแล้ว</span>
+                            <span id="countDone" class="px-tab-count">0</span>
+                        </button>
+                        <!-- แท็บใหม่: จำลองห้องยา Pixel Art -->
+                        <button type="button" class="px-tab tab-hospital" data-tab="hospital" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="3" y="2" width="10" height="12" fill="#ffffff"/>
+                                <rect x="3" y="1" width="10" height="1" fill="#042f2e"/>
+                                <rect x="2" y="2" width="1" height="12" fill="#042f2e"/>
+                                <rect x="13" y="2" width="1" height="12" fill="#042f2e"/>
+                                <rect x="2" y="14" width="12" height="1" fill="#042f2e"/>
+                                <rect x="7" y="4" width="2" height="6" fill="#ef4444"/>
+                                <rect x="5" y="6" width="6" height="2" fill="#ef4444"/>
+                                <rect x="6" y="11" width="4" height="3" fill="#0d9488"/>
+                            </svg>
+                            <span>ห้องยา</span>
+                            <span class="px-live-dot" aria-hidden="true"></span>
                         </button>
                     </div>
-
-                    <div class="px-flow-hint">
-                        <span>วิธีใช้:</span>
-                        <span class="hint-chip chip-cold">1. กด +ยาเย็น (ถ้ามี)</span>
-                        <span class="hint-arrow">▶</span>
-                        <span class="hint-chip chip-call">2. กดเบอร์โทร = เด้งขึ้นบนสุด</span>
-                        <span class="hint-arrow">▶</span>
-                        <span class="hint-chip chip-done">3. กดการ์ด = รับยาแล้ว</span>
-                    </div>
-
-                    <div id="wardGrid" class="ward-grid"></div>
+                    <button id="sortModeBtn" type="button" class="px-sort-btn" title="สลับวิธีเรียงลำดับการ์ด">
+                        ⇅ คิวโทรอยู่บนสุด
+                    </button>
                 </div>
-                <p id="syncStatus" class="status-text"></p>
-            </div>
 
-            <!-- มุมมองที่ 2: บรรยากาศห้องยา Pixel Art -->
-            <div id="hospitalView" class="hidden">
-                <div class="glass-card hosp-card">
-                    <div class="hosp-header-bar">
-                        <div class="hosp-title-group">
-                            <span class="px-label">HOSPITAL SIM</span>
-                            <h2 class="hosp-title">ห้องยาผู้ป่วยใน — คนจัดยา 2 คน • เภสัชกรเช็คยา 1 คน • พยาบาลมารับยา</h2>
-                        </div>
-                        <div class="hosp-controls">
-                            <button id="hospTogglePlayBtn" type="button" class="px-ctrl-btn">⏸ พัก</button>
-                            <button id="hospSpeedBtn" type="button" class="px-ctrl-btn">1x</button>
-                            <button id="hospSkyBtn" type="button" class="px-ctrl-btn">☀️ ออโต้</button>
-                            <button id="hospAddBasketBtn" type="button" class="px-ctrl-btn ctrl-blue">📦 สั่งจัดยา</button>
-                            <button id="hospCallNurseBtn" type="button" class="px-ctrl-btn ctrl-red">📞 เรียกพยาบาล</button>
-                        </div>
-                    </div>
-
-                    <!-- กล่องจอ Pixel Art Canvas -->
-                    <div class="hosp-canvas-frame">
-                        <canvas id="hospitalCanvas" width="640" height="320" aria-label="แอนิเมชันพิกเซลบรรยากาศห้องยาโรงพยาบาล"></canvas>
-                        <div class="hosp-canvas-tip">💡 แตะที่ตัวละครเพื่อดูรายละเอียดการทำงาน • ซิงค์กับรายการ Ward ที่กดโทร/มียาเย็น/รับยาแล้วจริง</div>
-                    </div>
-
-                    <!-- กล่องข้อความเมื่อกดตัวละคร -->
-                    <div id="hospInspector" class="hosp-inspector hidden" role="status"></div>
-
-                    <!-- การ์ดสถานะทั้ง 4 บทบาท -->
-                    <div id="hospActorCards" class="hosp-actor-grid"></div>
-
-                    <!-- บันทึกเหตุการณ์สดในห้องยา -->
-                    <div class="hosp-log-box">
-                        <div class="hosp-log-title">
-                            <span class="px-label">LOG</span>
-                            <span>กิจกรรมล่าสุดในห้องยา</span>
-                        </div>
-                        <ul id="hospLogList" class="hosp-log-list"></ul>
-                    </div>
+                <!-- แถบคำแนะนำขั้นตอน -->
+                <div id="flowHintBar" class="px-flow-hint">
+                    <span>วิธีใช้:</span>
+                    <span class="hint-chip chip-cold">1. กด +ยาเย็น (ถ้ามี)</span>
+                    <span class="hint-arrow">▶</span>
+                    <span class="hint-chip chip-call">2. กดเบอร์โทร = เด้งขึ้นบนสุด</span>
+                    <span class="hint-arrow">▶</span>
+                    <span class="hint-chip chip-done">3. กดการ์ด = รับยาแล้ว</span>
+                    <span class="hint-arrow">▶</span>
+                    <span class="hint-chip chip-hosp">🏥 ดูภาพบรรยากาศได้ที่แท็บ "ห้องยา"</span>
                 </div>
+
+                <!-- มุมมองการ์ด Ward -->
+                <div id="wardGrid" class="ward-grid"></div>
+
+                <!-- มุมมองจำลองห้องยา Pixel Art (ย้ายสลับแสดงได้ทั้งจาก workSection และจากหน้าแรก) -->
+                <div id="hospitalTabHost"></div>
             </div>
+            <p id="syncStatus" class="status-text"></p>
         </section>
+
+        <!-- หน้าระบบดูห้องยาจากหน้าแรก (ก่อนเริ่มเวร) -->
+        <section id="hospitalPreviewSection" class="hidden glass-card">
+            <div class="header-dash" style="border-bottom-color: rgba(6, 78, 59, 0.25);">
+                <h2 class="title-text" style="margin:0;">🏥 บรรยากาศห้องยา IPD (Pixel Art Live)</h2>
+                <button id="closeHospitalPreviewBtn" type="button" class="glass-btn secondary small-btn">กลับหน้าแรก</button>
+            </div>
+            <div id="hospitalPreviewHost"></div>
+        </section>
+
+        <!-- Panel โรงพยาบาล Pixel Art (จะถูกย้ายไปมาระหว่างแท็บห้องยา กับหน้า Preview) -->
+        <div id="hospitalScenePanel" class="hospital-panel hidden">
+            <div class="hospital-top-bar">
+                <div class="hospital-title">
+                    <span class="px-tag">LIVE 8-BIT</span>
+                    <span>ห้องจ่ายยาผู้ป่วยใน · บรรยากาศจำลองตามคิวจริง</span>
+                </div>
+                <div class="hospital-controls">
+                    <button id="btnSimSpeed" type="button" class="px-ctrl-btn">⏩ ความเร็ว 1x</button>
+                    <button id="btnSimTime" type="button" class="px-ctrl-btn">🌤️ แสง: Auto</button>
+                    <button id="btnSimDemo" type="button" class="px-ctrl-btn is-demo is-on">👩‍⚕️ Demo พยาบาล: เปิด</button>
+                    <button id="btnSimSound" type="button" class="px-ctrl-btn">🔇 เสียง: ปิด</button>
+                </div>
+            </div>
+
+            <div class="hospital-canvas-frame">
+                <canvas id="hospitalCanvas" width="960" height="540" aria-label="ภาพจำลอง Pixel Art ห้องจ่ายยาโรงพยาบาล"></canvas>
+            </div>
+
+            <p class="hospital-tip-bar">
+                💡 แตะที่ตัวละคร (เภสัชกรเช็คยา / คนจัดยา 1 / คนจัดยา 2 / พยาบาล) หรือตู้ยาเย็น เพื่อดูข้อความการทำงานได้เลยครับ! · เมื่อกด "โทรแจ้ง" บนการ์ด Ward พยาบาลจริงจะเดินออกจากลิฟต์มารับยาที่นี่อัตโนมัติ
+            </p>
+
+            <!-- การ์ดสถานะสดของทั้ง 4 บทบาท -->
+            <div class="staff-status-grid">
+                <div class="staff-card">
+                    <span class="staff-dot dot-phar"></span>
+                    <div class="staff-text">
+                        <div class="staff-name">เภสัชกรเช็คยา (1)</div>
+                        <div id="statusPhar" class="staff-task">เตรียมโต๊ะตรวจยา...</div>
+                    </div>
+                </div>
+                <div class="staff-card">
+                    <span class="staff-dot dot-t1"></span>
+                    <div class="staff-text">
+                        <div class="staff-name">คนจัดยา 1 (ยกตะกร้า)</div>
+                        <div id="statusTech1" class="staff-task">เดินไปชั้นวางยา...</div>
+                    </div>
+                </div>
+                <div class="staff-card">
+                    <span class="staff-dot dot-t2"></span>
+                    <div class="staff-text">
+                        <div class="staff-name">คนจัดยา 2 (นับ/เติมยา)</div>
+                        <div id="statusTech2" class="staff-task">นับเม็ดยา...</div>
+                    </div>
+                </div>
+                <div class="staff-card">
+                    <span class="staff-dot dot-nurse"></span>
+                    <div class="staff-text">
+                        <div class="staff-name">พยาบาลรับยา</div>
+                        <div id="statusNurse" class="staff-task">รอสายเรียกจากลิฟต์...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="hospitalLogBox" class="hospital-log-box" aria-live="polite"></div>
+        </div>
 
         <!-- หน้าเข้าสู่ระบบ Admin -->
         <section id="loginSection" class="hidden glass-card text-center">
             <h2 class="title-text">เข้าสู่ระบบ Admin</h2>
             <input type="password" id="adminPass" class="glass-input text-center" placeholder="ใส่รหัสผ่าน">
-            <div class="btn-group">
+            <div class="btn-group" style="max-width:420px;">
                 <button id="loginBtn" type="button" class="glass-btn primary">เข้าสู่ระบบ</button>
-                <button id="cancelLoginBtn" type="button" class="glass-btn admin-btn">ยกเลิก</button>
+                <button id="cancelLoginBtn" type="button" class="glass-btn secondary">ยกเลิก</button>
             </div>
             <p id="loginStatus" class="status-text"></p>
         </section>
@@ -289,7 +1423,6 @@
                 <button id="tabDaily" type="button" class="px-tab">ดูข้อมูลรายวัน</button>
             </div>
 
-            <!-- แท็บสถิติภาพรวม -->
             <div id="overviewTabContent">
                 <div class="filters">
                     <select id="dashFilterTime" class="glass-input">
@@ -370,7 +1503,6 @@
                 </div>
             </div>
 
-            <!-- แท็บดูข้อมูลรายวัน -->
             <div id="dailyTabContent" class="hidden">
                 <select id="dailyDateSelect" class="glass-input mb-20">
                     <option value="">-- กำลังโหลดข้อมูล... --</option>
@@ -378,19 +1510,2633 @@
 
                 <div id="dailyShiftInfo" class="glass-inner hidden">
                     <h3 id="dailyPharName" class="title-text text-center" style="margin-bottom: 5px;">-</h3>
-                    <p class="text-center" style="margin-top: 0; margin-bottom: 4px;">เวลาเข้าเวร: <span id="dailyShiftTime" style="color:var(--primary-color); font-weight:bold;">-</span></p>
+                    <p class="text-center" style="margin-top: 0; margin-bottom: 4px;">เวลาเข้าเวร: <span id="dailyShiftTime" style="color:var(--primary-deep); font-weight:bold;">-</span></p>
                     <p class="text-center" style="margin-top: 0;">Response Time เฉลี่ย: <span id="dailyResponseSummary" style="color:#dc2626; font-weight:bold;">-</span></p>
 
                     <h4 class="text-center mt-20" style="color:var(--text-dark);">เวลาที่ Ward มารับยา</h4>
                     <div id="dailyWardGrid" class="ward-grid mt-20" style="gap:10px;"></div>
                 </div>
-                <p id="dailyNoDataMsg" class="text-center mt-20" style="color:var(--text-dark); font-weight:500;">👆 กรุณาเลือกเวรที่ต้องการดูข้อมูลจากด้านบน</p>
+                <p id="dailyNoDataMsg" class="text-center mt-20" style="color:#022c22; font-weight:500;">👆 กรุณาเลือกเวรที่ต้องการดูข้อมูลจากด้านบน</p>
             </div>
         </section>
     </main>
 
+    <!-- Custom Pixel Modal Dialog (ใช้แทน alert / confirm) -->
+    <div id="pxModalBackdrop" class="px-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pxModalTitle">
+        <div class="px-modal-box">
+            <h3 id="pxModalTitle" class="px-modal-title">แจ้งเตือน</h3>
+            <p id="pxModalMsg" class="px-modal-msg"></p>
+            <div class="px-modal-actions">
+                <button id="pxModalCancelBtn" type="button" class="glass-btn secondary hidden">ยกเลิก</button>
+                <button id="pxModalOkBtn" type="button" class="glass-btn primary">ตกลง</button>
+            </div>
+        </div>
+    </div>
+
     <div id="pxToast" class="px-toast hidden" role="status" aria-live="polite"></div>
     <div id="pharmacistBadge" class="glass-badge hidden"><span id="badgeName"></span></div>
-    <script src="script.js"></script>
+
+    <script>
+        /* =========================================================
+           1. ค่าคงที่ & ข้อมูลหลักของโรงพยาบาล
+        ========================================================= */
+        const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzgpd3F4STzP210MfJcsQRHwZnLRLjp82w3sD7Efu2mNnyZ6h8dVE96j8TLGcp6YoDfMg/exec";
+
+        const wards = [
+            "MICU", "CCU", "Med พิเศษเดี่ยวชั้น 14", "Med พิเศษรวมชั้น 12",
+            "Med ส.ชาย ชั้น 11", "SEMI ชาย ชั้น 11", "SEMI หญิง ชั้น 10", "Stroke unit ชั้น 10",
+            "อายุรกรรม หญิง ชั้น 10", "OBS ER", "ER med ชั้น 8", "AIIR"
+        ];
+
+        const wardShortNames = {
+            "MICU": "MICU",
+            "CCU": "CCU",
+            "Med พิเศษเดี่ยวชั้น 14": "พิเศษ 14",
+            "Med พิเศษรวมชั้น 12": "รวม 12",
+            "Med ส.ชาย ชั้น 11": "ส.ชาย 11",
+            "SEMI ชาย ชั้น 11": "SEMI ช.11",
+            "SEMI หญิง ชั้น 10": "SEMI ญ.10",
+            "Stroke unit ชั้น 10": "Stroke 10",
+            "อายุรกรรม หญิง ชั้น 10": "อายุรกรรม 10",
+            "OBS ER": "OBS ER",
+            "ER med ชั้น 8": "ER 8",
+            "AIIR": "AIIR"
+        };
+
+        const wardFloors = {
+            "MICU": "04F",
+            "CCU": "04F",
+            "Med พิเศษเดี่ยวชั้น 14": "14F",
+            "Med พิเศษรวมชั้น 12": "12F",
+            "Med ส.ชาย ชั้น 11": "11F",
+            "SEMI ชาย ชั้น 11": "11F",
+            "SEMI หญิง ชั้น 10": "10F",
+            "Stroke unit ชั้น 10": "10F",
+            "อายุรกรรม หญิง ชั้น 10": "10F",
+            "OBS ER": "01F",
+            "ER med ชั้น 8": "08F",
+            "AIIR": "04F"
+        };
+
+        const wardPhones = {
+            "อายุรกรรม หญิง ชั้น 10": "81020",
+            "Med ส.ชาย ชั้น 11": "81115",
+            "OBS ER": "80110",
+            "ER med ชั้น 8": "80809",
+            "Stroke unit ชั้น 10": "81015",
+            "SEMI ชาย ชั้น 11": "81105",
+            "Med พิเศษเดี่ยวชั้น 14": "81410",
+            "Med พิเศษรวมชั้น 12": "81205",
+            "SEMI หญิง ชั้น 10": "81006",
+            "MICU": "80407",
+            "CCU": "80405",
+            "AIIR": "4100"
+        };
+
+        const pharmacists = [
+            "ภญ.เสาวภา ศิริกาญจน์ (แอน)", "ภญ.อรรถยา เปล่งสงวน (พี่แจน)", "ภญ.กนกพร ชูริกาวิทย์ (ใหม่)",
+            "ภญ.รัตติยาพร แก้วสุ (แยม)", "ภญ.สุชญา ประเสริฐปั้น(ใบหม่อน)", "ภญ.วรางค์รัตน์ สุวรรณชาตรี (ตา)",
+            "ภญ.จิราพร คำแก้ว (โอ๋)", "ภญ.ชญานิน กำลัง (ไหม)", "ภก.วีรพัชร พานทอง (กระต๊อบ)",
+            "ภก.ธนณัฏฐ์ แสงอังคนาวิน (แบงค์)", "ภญ.สุกัลยา ยิตนรดิน (พี่สุ)", "ภญ.กนกกช บุศย์น้ำเพชร (พี่บีบ)",
+            "ภญ.วราภรณ์ แสงวิเชียร (พี่ตุ๊ก)", "ภญ.ศุภานันท์ ปิงเจริญกิจกุล (โบว์)", "ภญ.ศศิธร มามีชัย (พี่กุ้ง)",
+            "ภญ.อาทิตยา วงศาโรจน์ (พี่เก๋)", "ภญ.ปนัดดา ชูเย็น (ดิว)", "ภญ.ปัญญภรณ์ ทรงสุนทรวงศ์",
+            "ภญ.ดาริกา อนุรักษ์ชนะพล (กุ๊ก)", "ภญ.อัชฌา เหมะจันทร (พี่ปลา)", "ภก.เทพนรินทร์ ช่างประเสริฐ",
+            "ภญ.พรทิพย์ วรนัยพินิจ", "ภญ.วรมน พิเชียรโสภณ (แพร)", "ภญ.อัจฉรา ภัทรสมสกุล (อุ๊)",
+            "ภก.สุทธิเกียรติ สำเภา (สุท)", "ภญ.จุติพร ร่วมใจ (จอย)", "ภญ.ชนม์นิภา กุมภคาม (ชนม์)",
+            "ภก.ปัณณวิชญ์ เรืองพัฒนโกศล (ตีโต้)", "ภญ.ธนภรณ์ ล้อมมหาดไทย (อุ้ม)", "ภญ.นลินรัตน์ ลิ่วศรีวิไล (แพร)",
+            "ภญ.ชนิดาภา ตันตินิยงคกุล (มิว)", "ภญ.แพรพลอย ดรุณวัติ", "ภก.กันตพงศ์ วงศ์เอกเกษม (ซัน)",
+            "ภญ.ลลิตา แย้มสุริโยทัย (แจน)", "ภญ.มัญชุพร ยมศิริ (หมิว)", "ภญ.ภัทรานิษฐ์ หวังมีสรี (น้ำ)",
+            "ภก.ฐาปกรณ์ เบี้ยกระโทก (ปป)", "ภญ.ธารญา โกฉัยพัฒน์ (พัชชา)", "ภก.วันเฉลิม มีมูซอ (อาร์ม)",
+            "ภก.วิศรุต สมบูรณ์วงศ์ (มาร์ค)", "ภญ.ธนัชพร ชัยวัฒนกุล(นัท)"
+        ];
+
+        /* =========================================================
+           2. สถานะของแอป & DOM References
+        ========================================================= */
+        let state = { pharmacist: "", startTime: null, endTime: null, wardData: {}, coldMeds: {}, calledWards: {} };
+        let activeWorkTab = "all"; // all | wait | called | cold | done | hospital
+        let sortMode = "priority"; // priority | default
+        let isFinalizing = false;
+        let toastTimer = null;
+
+        let dashboardRawData = [];
+        let trendChartInstance = null;
+        let peakHourChartInstance = null;
+        let responseChartInstance = null;
+        let midnightTimer = null;
+
+        const elDate = document.getElementById('currentDate');
+        const elSelect = document.getElementById('pharmacistSelect');
+        const dashSelectPhar = document.getElementById('dashFilterPharmacist');
+        const btnStart = document.getElementById('startShiftBtn');
+        const btnEnd = document.getElementById('endShiftBtn');
+        const wardGrid = document.getElementById('wardGrid');
+        const sortModeBtn = document.getElementById('sortModeBtn');
+        const flowHintBar = document.getElementById('flowHintBar');
+        const autoSaveStatus = document.getElementById('autoSaveStatus');
+        const pxToast = document.getElementById('pxToast');
+
+        const hospitalScenePanel = document.getElementById('hospitalScenePanel');
+        const hospitalTabHost = document.getElementById('hospitalTabHost');
+        const hospitalPreviewHost = document.getElementById('hospitalPreviewHost');
+
+        /* =========================================================
+           3. Custom Pixel Modal (แทน alert / confirm ทุกจุด)
+        ========================================================= */
+        function showPixelModal({ title = "แจ้งเตือน", message = "", showCancel = false, okText = "ตกลง", cancelText = "ยกเลิก" }) {
+            return new Promise((resolve) => {
+                const backdrop = document.getElementById('pxModalBackdrop');
+                const elTitle = document.getElementById('pxModalTitle');
+                const elMsg = document.getElementById('pxModalMsg');
+                const okBtn = document.getElementById('pxModalOkBtn');
+                const cancelBtn = document.getElementById('pxModalCancelBtn');
+
+                elTitle.textContent = title;
+                elMsg.textContent = message;
+                okBtn.textContent = okText;
+                cancelBtn.textContent = cancelText;
+                cancelBtn.classList.toggle('hidden', !showCancel);
+                backdrop.classList.remove('hidden');
+
+                const cleanup = (result) => {
+                    backdrop.classList.add('hidden');
+                    okBtn.removeEventListener('click', onOk);
+                    cancelBtn.removeEventListener('click', onCancel);
+                    backdrop.removeEventListener('click', onBackdrop);
+                    resolve(result);
+                };
+                const onOk = () => cleanup(true);
+                const onCancel = () => cleanup(false);
+                const onBackdrop = (ev) => {
+                    if (ev.target === backdrop && showCancel) cleanup(false);
+                };
+
+                okBtn.addEventListener('click', onOk);
+                cancelBtn.addEventListener('click', onCancel);
+                backdrop.addEventListener('click', onBackdrop);
+            });
+        }
+
+        const showAlert = (message, title = "แจ้งเตือน") => showPixelModal({ title, message, showCancel: false });
+        const showConfirm = (message, title = "ยืนยันการทำงาน") => showPixelModal({ title, message, showCancel: true, okText: "ยืนยัน", cancelText: "ยกเลิก" });
+
+        /* =========================================================
+           4. Helper Functions (เวลา, JSON, Toast, Audio Chime)
+        ========================================================= */
+        function getCallInfo(ward) {
+            const val = state.calledWards && state.calledWards[ward];
+            if (!val) return null;
+            if (val === true) return { time: '-', ts: 0 };
+            return val;
+        }
+
+        function getMinutesSince(ts) {
+            if (!ts) return null;
+            return Math.max(0, Math.floor((Date.now() - ts) / 60000));
+        }
+
+        function formatTimeObj(dateObj) {
+            return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function formatNowTime() {
+            return formatTimeObj(new Date());
+        }
+
+        function formatDurationMins(mins) {
+            if (mins === null || isNaN(mins)) return '-';
+            if (mins < 60) return `${mins} นาที`;
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return m > 0 ? `${h} ชม. ${m} น.` : `${h} ชม.`;
+        }
+
+        function buildCallDataPayload() {
+            const result = {};
+            wards.forEach(w => {
+                const info = getCallInfo(w);
+                if (info && info.time && info.time !== '-') {
+                    result[w] = info.time;
+                }
+            });
+            return result;
+        }
+
+        function extractTime(str) {
+            if (!str) return null;
+            const match = String(str).match(/(\d{1,2})[:.](\d{2})/);
+            return match ? {
+                h: parseInt(match[1], 10),
+                m: parseInt(match[2], 10),
+                raw: `${match[1].padStart(2, '0')}:${match[2].padStart(2, '0')}`
+            } : null;
+        }
+
+        function calcDiffMins(callStr, pickupStr) {
+            if (!callStr || !pickupStr) return null;
+            if (String(pickupStr).trim() === '23:59') return null;
+            const callObj = extractTime(callStr);
+            const pickupObj = extractTime(pickupStr);
+            if (!callObj || !pickupObj) return null;
+            const diff = (pickupObj.h * 60 + pickupObj.m) - (callObj.h * 60 + callObj.m);
+            return diff >= 0 ? diff : null;
+        }
+
+        function parseJsonSafe(str) {
+            if (!str) return {};
+            try {
+                const obj = JSON.parse(str);
+                return (obj && typeof obj === 'object') ? obj : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function escapeHtml(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(msg) {
+            if (!pxToast) return;
+            pxToast.textContent = msg;
+            pxToast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                pxToast.classList.add('hidden');
+            }, 2400);
+        }
+
+        function isShiftActive() {
+            return Boolean(state.pharmacist && state.startTime && !state.endTime);
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('shiftState', JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        // เสียงสังเคราะห์เบาๆ สไตล์ Retro ด้วย Web Audio API (ไม่ใช้ไฟล์เสียงภายนอก)
+        let audioCtx = null;
+        function playChime(kind = "ding") {
+            if (!sim || !sim.soundOn) return;
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    audioCtx = new AC();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+                const notes = kind === "pickup" ? [523.25, 659.25, 783.99]
+                    : kind === "call" ? [659.25, 880]
+                    : kind === "check" ? [587.33, 783.99]
+                    : [783.99, 1046.5];
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+                    gain.gain.setValueAtTime(0.03, now + idx * 0.085);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.16);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.085);
+                    osc.stop(now + idx * 0.085 + 0.17);
+                });
+            } catch (e) {}
+        }
+
+        /* =========================================================
+           5. ระบบตรวจสอบข้ามวัน & ออโต้เซฟเที่ยงคืน (00:00 -> 23:59)
+        ========================================================= */
+        function checkCrossDayAndAutoSave() {
+            if (!isShiftActive() || isFinalizing) return false;
+            const shiftDate = new Date(state.startTime).toDateString();
+            const today = new Date().toDateString();
+            if (shiftDate !== today) {
+                autoFinalizeShift();
+                return true;
+            }
+            return false;
+        }
+
+        async function autoFinalizeShift() {
+            if (isFinalizing) return;
+            isFinalizing = true;
+            if (midnightTimer) clearTimeout(midnightTimer);
+
+            document.body.innerHTML = '<div style="display:flex; height:100vh; align-items:center; justify-content:center; background:linear-gradient(135deg, #00F260 0%, #0575E6 100%); padding:20px;"><h2 style="color:white; text-align:center; font-family:Kanit, sans-serif; background:rgba(6,78,59,0.55); padding:30px; border-radius:12px; border:3px solid white; backdrop-filter:blur(10px); box-shadow:6px 6px 0 rgba(0,0,0,0.25);">⏳ ตรวจพบว่าข้ามวันแล้ว<br>กำลังบันทึกและเคลียร์เวรของเมื่อวานอัตโนมัติ...</h2></div>';
+
+            wards.forEach(w => {
+                if (!state.wardData[w]) {
+                    state.wardData[w] = '23:59';
+                }
+            });
+
+            const payload = {
+                date: new Date(state.startTime).toLocaleDateString('th-TH'),
+                pharmacist: state.pharmacist,
+                startTime: formatTimeObj(new Date(state.startTime)),
+                endTime: '23:59',
+                wardData: JSON.stringify(state.wardData),
+                callData: JSON.stringify(buildCallDataPayload())
+            };
+
+            try {
+                await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+                    method: 'POST', mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            } catch (error) {}
+
+            localStorage.removeItem('shiftState');
+            location.reload();
+        }
+
+        function setupMidnightTimer() {
+            if (midnightTimer) clearTimeout(midnightTimer);
+            const now = new Date();
+            const midnight = new Date(now);
+            midnight.setHours(24, 0, 0, 0);
+            midnightTimer = setTimeout(() => {
+                autoFinalizeShift();
+            }, midnight - now);
+        }
+
+        /* =========================================================
+           6. ฟังก์ชันจัดการหน้าจอ Ward Grid & Tabs
+        ========================================================= */
+        function updateQuestAndCounts() {
+            const total = wards.length;
+            let countDone = 0;
+            let countCalled = 0;
+            let countCold = 0;
+            let countWait = 0;
+
+            const progressBar = document.getElementById('questProgressBar');
+            progressBar.innerHTML = '';
+
+            wards.forEach(w => {
+                const done = Boolean(state.wardData[w]);
+                const called = Boolean(getCallInfo(w));
+                const cold = Boolean(state.coldMeds && state.coldMeds[w]);
+
+                if (done) {
+                    countDone++;
+                } else {
+                    if (called) countCalled++;
+                    else countWait++;
+                    if (cold) countCold++;
+                }
+            });
+
+            for (let i = 0; i < total; i++) {
+                const block = document.createElement('div');
+                block.className = 'px-block';
+                if (i < countDone) block.classList.add('filled');
+                else if (i < countDone + countCalled) block.classList.add('called');
+                progressBar.appendChild(block);
+            }
+
+            document.getElementById('questProgressText').textContent = `${countDone}/${total}`;
+            document.getElementById('countAll').textContent = total;
+            document.getElementById('countWait').textContent = countWait;
+            document.getElementById('countCalled').textContent = countCalled;
+            document.getElementById('countCold').textContent = countCold;
+            document.getElementById('countDone').textContent = countDone;
+
+            document.title = `(${countDone}/${total}) ระบบเช็คชื่อรับยาประจำวัน`;
+
+            const allDone = countDone === total;
+            document.getElementById('allDoneBanner').classList.toggle('hidden', !allDone);
+            btnEnd.classList.toggle('ready-complete', allDone);
+            btnEnd.textContent = allDone ? '🎉 ครบแล้ว! จบงานและบันทึก' : 'จบการทำงานและบันทึก';
+        }
+
+        function getSortedFilteredWards() {
+            const filtered = wards.filter(ward => {
+                const isDone = Boolean(state.wardData[ward]);
+                const isCalled = Boolean(getCallInfo(ward));
+                const isCold = Boolean(state.coldMeds && state.coldMeds[ward]);
+
+                if (activeWorkTab === 'wait') return !isDone && !isCalled;
+                if (activeWorkTab === 'called') return !isDone && isCalled;
+                if (activeWorkTab === 'cold') return !isDone && isCold;
+                if (activeWorkTab === 'done') return isDone;
+                return true;
+            });
+
+            if (sortMode === 'default') return filtered;
+
+            return filtered.slice().sort((a, b) => {
+                const doneA = Boolean(state.wardData[a]);
+                const doneB = Boolean(state.wardData[b]);
+                const callA = getCallInfo(a);
+                const callB = getCallInfo(b);
+
+                const groupA = doneA ? 2 : (callA ? 0 : 1);
+                const groupB = doneB ? 2 : (callB ? 0 : 1);
+
+                if (groupA !== groupB) return groupA - groupB;
+                if (groupA === 0) {
+                    const tsA = callA.ts || 0;
+                    const tsB = callB.ts || 0;
+                    if (tsA !== tsB) return tsA - tsB;
+                }
+                return wards.indexOf(a) - wards.indexOf(b);
+            });
+        }
+
+        function syncHospitalVisibility() {
+            const isHospitalTab = (activeWorkTab === 'hospital');
+            wardGrid.classList.toggle('hidden', isHospitalTab);
+            sortModeBtn.classList.toggle('hidden', isHospitalTab);
+            flowHintBar.classList.toggle('hidden', isHospitalTab);
+
+            if (isHospitalTab) {
+                hospitalTabHost.appendChild(hospitalScenePanel);
+                hospitalScenePanel.classList.remove('hidden');
+                startHospitalSim();
+            } else {
+                const previewVisible = !document.getElementById('hospitalPreviewSection').classList.contains('hidden');
+                if (!previewVisible) {
+                    hospitalScenePanel.classList.add('hidden');
+                    stopHospitalSim();
+                }
+            }
+        }
+
+        function renderWards(preserveScroll = true) {
+            const prevScrollY = preserveScroll ? window.scrollY : 0;
+            const prevMinHeight = wardGrid.style.minHeight;
+            if (preserveScroll && wardGrid.offsetHeight > 0 && activeWorkTab !== 'hospital') {
+                wardGrid.style.minHeight = `${wardGrid.offsetHeight}px`;
+            }
+
+            updateQuestAndCounts();
+            syncHospitalVisibility();
+            if (activeWorkTab === 'hospital') return;
+
+            wardGrid.innerHTML = "";
+            const displayWards = getSortedFilteredWards();
+
+            if (displayWards.length === 0) {
+                const emptyMsgMap = {
+                    wait: 'เยี่ยมมาก! โทรแจ้งครบทุก Ward ที่รอแล้วครับ 🎉',
+                    called: 'ยังไม่มี Ward ที่โทรแจ้ง — กดที่เบอร์โทรบนการ์ดได้เลยครับ',
+                    cold: 'ตอนนี้ไม่มี Ward ที่มียาเย็นค้างรับครับ ❄️',
+                    done: 'ยังไม่มี Ward ที่มารับยาครับ'
+                };
+                const emptyEl = document.createElement('div');
+                emptyEl.className = 'px-empty-state';
+                emptyEl.textContent = emptyMsgMap[activeWorkTab] || 'ไม่พบรายการ';
+                wardGrid.appendChild(emptyEl);
+            } else {
+                displayWards.forEach(ward => {
+                    const isCompleted = Boolean(state.wardData[ward]);
+                    const isCold = Boolean(state.coldMeds && state.coldMeds[ward]);
+                    const callInfo = getCallInfo(ward);
+                    const isCalled = Boolean(callInfo);
+
+                    const card = document.createElement('div');
+                    card.className = 'ward-card';
+                    if (isCold) card.classList.add('has-cold-med');
+                    if (isCalled) card.classList.add('called-ward');
+                    if (isCompleted) card.classList.add('completed');
+
+                    const topBadge = document.createElement('div');
+                    topBadge.className = 'ward-top-badge';
+                    if (!isCompleted) {
+                        if (isCalled) {
+                            const bCall = document.createElement('span');
+                            bCall.className = 'px-mini-badge badge-top-called';
+                            bCall.textContent = '▲ โทรแล้ว';
+                            topBadge.appendChild(bCall);
+                        }
+                        if (isCold) {
+                            const bCold = document.createElement('span');
+                            bCold.className = 'px-mini-badge badge-top-cold';
+                            bCold.textContent = isCalled ? 'พกกระเป๋าเย็น' : 'ยาเย็น';
+                            topBadge.appendChild(bCold);
+                        }
+                    }
+
+                    const title = document.createElement('h3');
+                    title.textContent = ward;
+
+                    const timeStr = document.createElement('div');
+                    timeStr.className = 'time-stamp';
+                    if (isCompleted) {
+                        const respDiff = (callInfo && callInfo.time !== '-') ? calcDiffMins(callInfo.time, state.wardData[ward]) : null;
+                        timeStr.textContent = respDiff !== null
+                            ? `✔️ รับ ${state.wardData[ward]} (${respDiff} น.)`
+                            : `✔️ รับยาแล้ว ${state.wardData[ward]}`;
+                    } else if (isCalled) {
+                        const waitMins = getMinutesSince(callInfo.ts);
+                        if (waitMins !== null && callInfo.time !== '-') {
+                            timeStr.textContent = `โทร ${callInfo.time} (${waitMins === 0 ? 'เพิ่งโทร' : `รอ ${waitMins} น.`})`;
+                        } else {
+                            timeStr.textContent = 'โทรแจ้งแล้ว รอรับยา';
+                        }
+                    } else if (isCold) {
+                        timeStr.textContent = 'รอโทรแจ้ง (มียาเย็น)';
+                    } else {
+                        timeStr.textContent = 'รอเช็ค / รอโทร';
+                    }
+
+                    const phoneBtn = document.createElement('button');
+                    phoneBtn.type = 'button';
+                    phoneBtn.className = 'ward-phone';
+                    phoneBtn.textContent = `📞 ${wardPhones[ward] || '-'}`;
+                    phoneBtn.title = isCalled ? 'กดอีกครั้งเพื่อยกเลิกสถานะโทรแล้ว' : 'กดเพื่อบันทึกว่าโทรแจ้ง Ward แล้ว';
+
+                    phoneBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        phoneBtn.blur();
+                        if (!state.endTime && !state.wardData[ward]) {
+                            if (!state.calledWards) state.calledWards = {};
+                            if (getCallInfo(ward)) {
+                                delete state.calledWards[ward];
+                                showToast(`ยกเลิกสถานะโทรแจ้ง ${ward}`);
+                                simOnWardUncall(ward);
+                            } else {
+                                state.calledWards[ward] = { time: formatNowTime(), ts: Date.now() };
+                                showToast(
+                                    isCold
+                                        ? `📞 แจ้ง ${ward} (พกกระเป๋ายาเย็น) ▲ ขึ้นบนสุด`
+                                        : `📞 แจ้ง ${ward} แล้ว ▲ ขึ้นบนสุด`
+                                );
+                                simOnWardCall(ward, isCold);
+                            }
+                            saveState();
+                            renderWards(true);
+                        }
+                    });
+
+                    const coldBtn = document.createElement('button');
+                    coldBtn.type = 'button';
+                    coldBtn.className = 'cold-btn';
+                    coldBtn.textContent = isCold ? '❄️ มียาเย็น (เอาออก)' : '➕ มียาเย็น';
+
+                    coldBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        coldBtn.blur();
+                        if (!state.endTime && !state.wardData[ward]) {
+                            if (!state.coldMeds) state.coldMeds = {};
+                            state.coldMeds[ward] = !state.coldMeds[ward];
+                            showToast(
+                                state.coldMeds[ward]
+                                    ? `❄️ ${ward}: มียาเย็น (แจ้งพกกระเป๋าตอนโทร)`
+                                    : `${ward}: ไม่มียาเย็นแล้ว`
+                            );
+                            saveState();
+                            renderWards(true);
+                        }
+                    });
+
+                    card.addEventListener('click', () => {
+                        if (!state.endTime) {
+                            if (!state.wardData[ward]) {
+                                const nowStr = formatNowTime();
+                                state.wardData[ward] = nowStr;
+                                const resp = (callInfo && callInfo.time !== '-') ? calcDiffMins(callInfo.time, nowStr) : null;
+                                showToast(resp !== null
+                                    ? `✔️ ${ward} รับยาแล้ว (รอ ${resp} นาที)`
+                                    : `✔️ ${ward} รับยาแล้ว (${nowStr})`
+                                );
+                                simOnWardPickup(ward);
+                            } else {
+                                delete state.wardData[ward];
+                                showToast(`↩️ ยกเลิกรับยา ${ward}`);
+                            }
+                            saveState();
+                            renderWards(true);
+                        }
+                    });
+
+                    const bottomGroup = document.createElement('div');
+                    bottomGroup.appendChild(timeStr);
+                    bottomGroup.appendChild(phoneBtn);
+                    bottomGroup.appendChild(coldBtn);
+
+                    card.appendChild(topBadge);
+                    card.appendChild(title);
+                    card.appendChild(bottomGroup);
+                    wardGrid.appendChild(card);
+                });
+            }
+
+            requestAnimationFrame(() => {
+                wardGrid.style.minHeight = prevMinHeight || '';
+                if (preserveScroll) window.scrollTo(0, prevScrollY);
+            });
+        }
+
+        function renderWorkUI() {
+            document.getElementById('setupSection').classList.add('hidden');
+            document.getElementById('hospitalPreviewSection').classList.add('hidden');
+            document.getElementById('workSection').classList.remove('hidden');
+            document.getElementById('pharmacistBadge').classList.remove('hidden');
+            document.getElementById('badgeName').textContent = `ผู้ปฏิบัติงาน ${state.pharmacist.split(' ')[0]}`;
+            if (autoSaveStatus) {
+                autoSaveStatus.classList.remove('hidden');
+                autoSaveStatus.textContent = 'AUTO-SAVE ON';
+            }
+            renderWards(false);
+        }
+
+        /* =========================================================
+           7. Dashboard Analytics (Response Time + กราฟครบชุด)
+        ========================================================= */
+        function getRowResponseMap(row) {
+            const wardData = parseJsonSafe(row[4]);
+            const callData = parseJsonSafe(row[5]);
+            const savedResp = parseJsonSafe(row[6]);
+
+            const result = {};
+            wards.forEach(w => {
+                if (savedResp[w] !== undefined && savedResp[w] !== '' && !isNaN(Number(savedResp[w]))) {
+                    if (String(wardData[w] || '').trim() !== '23:59') {
+                        result[w] = Number(savedResp[w]);
+                    }
+                } else if (callData[w] && wardData[w]) {
+                    const diff = calcDiffMins(callData[w], wardData[w]);
+                    if (diff !== null) result[w] = diff;
+                }
+            });
+            return result;
+        }
+
+        function calculateDashboardStats() {
+            const daysLimit = parseInt(document.getElementById('dashFilterTime').value, 10);
+            const pharFilter = document.getElementById('dashFilterPharmacist').value;
+
+            let filteredData = dashboardRawData.slice(1);
+            const now = new Date();
+
+            filteredData = filteredData.filter(row => {
+                if (!row[0]) return false;
+                if (pharFilter !== 'all' && row[1] !== pharFilter) return false;
+
+                const dateParts = String(row[0]).split('/');
+                if (dateParts.length === 3) {
+                    let year = parseInt(dateParts[2], 10);
+                    if (year > 2400) year -= 543;
+                    const rowDate = new Date(year, parseInt(dateParts[1], 10) - 1, parseInt(dateParts[0], 10));
+                    const diffDays = (now - rowDate) / (1000 * 60 * 60 * 24);
+                    if (diffDays > daysLimit) return false;
+                }
+                return true;
+            });
+
+            const chartsSec = document.getElementById('chartsSection');
+            const wardSec = document.getElementById('wardStatsSection');
+            const leaderSec = document.getElementById('pharmacistLeaderboard');
+            const personalSec = document.getElementById('personalHistorySection');
+            const elAvgResp = document.getElementById('statAvgResponse');
+
+            document.getElementById('statTotalShifts').textContent = filteredData.length;
+
+            let totalShiftMins = 0, validShiftCount = 0;
+            let totalRespMins = 0, totalRespCount = 0;
+
+            filteredData.forEach(row => {
+                const startObj = extractTime(row[2]);
+                const endObj = extractTime(row[3]);
+                if (startObj && endObj) {
+                    let diff = (endObj.h * 60 + endObj.m) - (startObj.h * 60 + startObj.m);
+                    if (diff < 0) diff += 24 * 60;
+                    totalShiftMins += diff;
+                    validShiftCount++;
+                }
+                const respMap = getRowResponseMap(row);
+                for (const w in respMap) {
+                    totalRespMins += respMap[w];
+                    totalRespCount++;
+                }
+            });
+
+            document.getElementById('statAvgDuration').textContent = validShiftCount > 0
+                ? formatDurationMins(Math.round(totalShiftMins / validShiftCount))
+                : '-';
+            if (elAvgResp) {
+                elAvgResp.textContent = totalRespCount > 0
+                    ? formatDurationMins(Math.round(totalRespMins / totalRespCount))
+                    : '-';
+            }
+
+            if (pharFilter === 'all') {
+                chartsSec.classList.remove('hidden');
+                wardSec.classList.remove('hidden');
+                leaderSec.classList.remove('hidden');
+                personalSec.classList.add('hidden');
+
+                const wardStats = {};
+                const respStats = {};
+                wards.forEach(w => {
+                    wardStats[w] = { totalMins: 0, count: 0 };
+                    respStats[w] = { totalMins: 0, count: 0 };
+                });
+                const peakHours = {};
+                const pharCounts = {};
+
+                filteredData.forEach(row => {
+                    const pName = row[1];
+                    if (pName) pharCounts[pName] = (pharCounts[pName] || 0) + 1;
+
+                    const startObj = extractTime(row[2]);
+                    const wardData = parseJsonSafe(row[4]);
+                    if (startObj) {
+                        const startMins = startObj.h * 60 + startObj.m;
+                        for (const w in wardData) {
+                            if (String(wardData[w]).trim() === '23:59') continue;
+                            const wObj = extractTime(wardData[w]);
+                            if (wObj) {
+                                if (wardStats[w]) {
+                                    let wardMins = wObj.h * 60 + wObj.m;
+                                    if (wardMins < startMins) wardMins += (24 * 60);
+                                    wardStats[w].totalMins += (wardMins - startMins);
+                                    wardStats[w].count += 1;
+                                }
+                                const hStr = `${wObj.h.toString().padStart(2, '0')}:00`;
+                                peakHours[hStr] = (peakHours[hStr] || 0) + 1;
+                            }
+                        }
+                    }
+
+                    const respMap = getRowResponseMap(row);
+                    for (const w in respMap) {
+                        if (respStats[w]) {
+                            respStats[w].totalMins += respMap[w];
+                            respStats[w].count += 1;
+                        }
+                    }
+                });
+
+                const ranking = [];
+                const respRanking = [];
+                for (const w in wardStats) {
+                    if (wardStats[w].count > 0) {
+                        ranking.push({ ward: w, avgMins: Math.round(wardStats[w].totalMins / wardStats[w].count) });
+                    }
+                    if (respStats[w].count > 0) {
+                        respRanking.push({
+                            ward: w,
+                            avgMins: Math.round(respStats[w].totalMins / respStats[w].count),
+                            count: respStats[w].count
+                        });
+                    }
+                }
+                ranking.sort((a, b) => a.avgMins - b.avgMins);
+                respRanking.sort((a, b) => a.avgMins - b.avgMins);
+
+                const fastList = document.getElementById('fastestWardsList');
+                const slowList = document.getElementById('slowestWardsList');
+                fastList.innerHTML = '';
+                slowList.innerHTML = '';
+
+                if (ranking.length === 0) {
+                    fastList.innerHTML = '<li>ไม่มีข้อมูล</li>';
+                    slowList.innerHTML = '<li>ไม่มีข้อมูล</li>';
+                } else {
+                    ranking.slice(0, 5).forEach(r => {
+                        fastList.innerHTML += `<li><strong>${escapeHtml(r.ward)}</strong> <span style="color:#059669;">(${r.avgMins} นาที)</span></li>`;
+                    });
+                    ranking.slice(-5).reverse().forEach(r => {
+                        slowList.innerHTML += `<li><strong>${escapeHtml(r.ward)}</strong> <span style="color:#dc2626;">(${r.avgMins} นาที)</span></li>`;
+                    });
+                }
+
+                const fastRespList = document.getElementById('fastestResponseList');
+                const slowRespList = document.getElementById('slowestResponseList');
+                fastRespList.innerHTML = '';
+                slowRespList.innerHTML = '';
+                if (respRanking.length === 0) {
+                    fastRespList.innerHTML = '<li>ยังไม่มีข้อมูลเวลาโทร</li>';
+                    slowRespList.innerHTML = '<li>ยังไม่มีข้อมูลเวลาโทร</li>';
+                } else {
+                    respRanking.slice(0, 5).forEach(r => {
+                        fastRespList.innerHTML += `<li><strong>${escapeHtml(r.ward)}</strong> <span style="color:#0284c7;">(${r.avgMins} น. · ${r.count} ครั้ง)</span></li>`;
+                    });
+                    respRanking.slice(-5).reverse().forEach(r => {
+                        slowRespList.innerHTML += `<li><strong>${escapeHtml(r.ward)}</strong> <span style="color:#b91c1c;">(${r.avgMins} น. · ${r.count} ครั้ง)</span></li>`;
+                    });
+                }
+
+                const lBoard = Object.entries(pharCounts).sort((a, b) => b[1] - a[1]);
+                const lList = document.getElementById('leaderboardList');
+                lList.innerHTML = '';
+                lBoard.slice(0, 5).forEach((item, index) => {
+                    const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '👏';
+                    lList.innerHTML += `<li class="leaderboard-item"><span>${medal} ${escapeHtml(item[0])}</span> <strong>${item[1]} เวร</strong></li>`;
+                });
+
+                drawCharts(ranking, peakHours, respRanking);
+            } else {
+                chartsSec.classList.add('hidden');
+                wardSec.classList.add('hidden');
+                leaderSec.classList.add('hidden');
+                personalSec.classList.remove('hidden');
+
+                let historyHTML = '';
+                filteredData.slice().reverse().forEach(row => {
+                    const dateStr = escapeHtml(row[0]);
+                    const startObj = extractTime(row[2]);
+                    const endObj = extractTime(row[3]);
+                    const start = startObj ? startObj.raw : '-';
+                    const end = endObj ? endObj.raw : '-';
+
+                    const respMap = getRowResponseMap(row);
+                    const respVals = Object.values(respMap);
+                    const respTag = respVals.length > 0
+                        ? `<span style="color:#dc2626; font-size:0.88rem;"> · 📞 เฉลี่ย ${Math.round(respVals.reduce((a, b) => a + b, 0) / respVals.length)} น.</span>`
+                        : '';
+
+                    historyHTML += `<div class="history-item"><span>📅 ${dateStr}</span><span><span style="color:#059669;">⏱️ ${start} - ${end}</span>${respTag}</span></div>`;
+                });
+                document.getElementById('shiftHistoryList').innerHTML = historyHTML || '<p class="text-center">ไม่มีข้อมูล</p>';
+            }
+        }
+
+        function drawCharts(rankingData, peakHoursData, respRankingData) {
+            if (typeof Chart === 'undefined') return;
+            if (trendChartInstance) trendChartInstance.destroy();
+            if (peakHourChartInstance) peakHourChartInstance.destroy();
+            if (responseChartInstance) responseChartInstance.destroy();
+
+            const ctxTrend = document.getElementById('trendChart').getContext('2d');
+            trendChartInstance = new Chart(ctxTrend, {
+                type: 'bar',
+                data: {
+                    labels: rankingData.map(d => d.ward),
+                    datasets: [{
+                        label: 'เวลาเฉลี่ยนับจากเริ่มเวร (นาที)',
+                        data: rankingData.map(d => d.avgMins),
+                        backgroundColor: 'rgba(16, 185, 129, 0.65)',
+                        borderColor: 'rgba(6, 95, 70, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const ctxPeak = document.getElementById('peakHourChart').getContext('2d');
+            const sortedHours = Object.keys(peakHoursData).sort();
+            peakHourChartInstance = new Chart(ctxPeak, {
+                type: 'line',
+                data: {
+                    labels: sortedHours,
+                    datasets: [{
+                        label: 'จำนวน Ward ที่มารับยา',
+                        data: sortedHours.map(h => peakHoursData[h]),
+                        backgroundColor: 'rgba(2, 132, 199, 0.2)',
+                        borderColor: 'rgba(2, 132, 199, 1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const ctxResp = document.getElementById('responseTimeChart').getContext('2d');
+            responseChartInstance = new Chart(ctxResp, {
+                type: 'bar',
+                data: {
+                    labels: respRankingData.map(d => d.ward),
+                    datasets: [{
+                        label: 'Response Time เฉลี่ย (นาที)',
+                        data: respRankingData.map(d => d.avgMins),
+                        backgroundColor: 'rgba(239, 68, 68, 0.68)',
+                        borderColor: 'rgba(185, 28, 28, 1)',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function populateDailySelect() {
+            const select = document.getElementById('dailyDateSelect');
+            select.innerHTML = '<option value="">-- เลือกเวรที่ต้องการดู --</option>';
+
+            for (let i = dashboardRawData.length - 1; i > 0; i--) {
+                const row = dashboardRawData[i];
+                if (!row[0]) continue;
+                const phar = row[1] ? String(row[1]).split(' ')[0] : 'ไม่ระบุ';
+                const start = extractTime(row[2]) ? extractTime(row[2]).raw : '-';
+
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `📅 ${row[0]} | เภสัชกร: ${phar} (เริ่ม ${start})`;
+                select.appendChild(option);
+            }
+        }
+
+        /* =========================================================
+           8. Pixel Art Hospital Pharmacy Live Simulation Engine
+              Logical resolution: 480 x 270 (16:9), Scale S = 2 -> 960 x 540
+              ตัวละครครบตามคำขอ:
+              - เภสัชกรเช็คยา 1 คน (นั่ง/ยืนโต๊ะเช็ค, ตรวจตะกร้า, รับโทรศัพท์, ส่งมอบยา)
+              - คนจัดยา 1 (หยิบยาจากชั้น + ตู้เย็น 2-8°C แล้วยกตะกร้ามาให้เภสัชเช็ค!)
+              - คนจัดยา 2 (นับเม็ดยา/แพ็คยาที่โต๊ะ, เติมของบนชั้นวาง, ตรวจอุณหภูมิตู้เย็น)
+              - พยาบาลเดินมารับยา (ออกจากลิฟต์พร้อมกระเป๋ายาเย็นถ้ามี -> รอคิว -> รับยากลับลิฟต์)
+        ========================================================= */
+        const PX_W = 480;
+        const PX_H = 270;
+        const S = 2; // 1 pixel ศิลปะ = 2x2 px บน canvas (ส่วนข้อความ speech bubble วาดที่ความละเอียดเต็มให้คมชัด!)
+
+        const hCanvas = document.getElementById('hospitalCanvas');
+        const hCtx = hCanvas ? hCanvas.getContext('2d') : null;
+        if (hCtx) hCtx.imageSmoothingEnabled = false;
+
+        // Helper วาดสี่เหลี่ยม/เส้นตามพิกัด Pixel Grid
+        function px(x, y, w, h, color) {
+            hCtx.fillStyle = color;
+            hCtx.fillRect(Math.round(x) * S, Math.round(y) * S, Math.round(w) * S, Math.round(h) * S);
+        }
+
+        function pxOutline(x, y, w, h, fill, border) {
+            px(x, y, w, h, border);
+            px(x + 1, y + 1, w - 2, h - 2, fill);
+        }
+
+        // วาดข้อความไทยคมชัดสไตล์กล่องคำพูด RPG
+        function drawCrispText(text, x, y, opts = {}) {
+            const fontSize = opts.size || 13;
+            const weight = opts.bold ? '700' : '600';
+            hCtx.save();
+            hCtx.font = `${weight} ${fontSize}px 'Kanit', sans-serif`;
+            hCtx.textAlign = opts.align || 'center';
+            hCtx.textBaseline = opts.baseline || 'middle';
+            if (opts.stroke) {
+                hCtx.lineWidth = 3;
+                hCtx.strokeStyle = opts.stroke;
+                hCtx.strokeText(text, x * S, y * S);
+            }
+            hCtx.fillStyle = opts.color || '#0f172a';
+            hCtx.fillText(text, x * S, y * S);
+            hCtx.restore();
+        }
+
+        function drawSpeechBubble(text, centerX, anchorY, style = 'normal') {
+            if (!text) return;
+            const fontSize = 12;
+            hCtx.save();
+            hCtx.font = `600 ${fontSize}px 'Kanit', sans-serif`;
+            const textW = hCtx.measureText(text).width;
+            const padX = 12;
+            const bw = Math.max(46, textW + padX * 2);
+            const bh = 22;
+
+            let bx = centerX * S - bw / 2;
+            const by = anchorY * S - bh - 8;
+            // ป้องกันกล่องข้อความล้นขอบหน้าจอ
+            bx = Math.max(6, Math.min(PX_W * S - bw - 6, bx));
+
+            const bg = style === 'cold' ? '#dbeafe'
+                : style === 'call' ? '#fee2e2'
+                : style === 'ok' ? '#d1fae5'
+                : style === 'alert' ? '#fef9c3'
+                : '#ffffff';
+            const border = style === 'cold' ? '#1d4ed8'
+                : style === 'call' ? '#b91c1c'
+                : style === 'ok' ? '#047857'
+                : style === 'alert' ? '#a16207'
+                : '#0f3d2e';
+            const fg = style === 'cold' ? '#1e3a8a'
+                : style === 'call' ? '#991b1b'
+                : style === 'ok' ? '#065f46'
+                : style === 'alert' ? '#713f12'
+                : '#0f172a';
+
+            // เงา Pixel
+            hCtx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+            hCtx.fillRect(Math.round(bx) + 3, Math.round(by) + 3, Math.round(bw), bh);
+            // กล่องขอบเข้ม
+            hCtx.fillStyle = border;
+            hCtx.fillRect(Math.round(bx), Math.round(by), Math.round(bw), bh);
+            hCtx.fillStyle = bg;
+            hCtx.fillRect(Math.round(bx) + 2, Math.round(by) + 2, Math.round(bw) - 4, bh - 4);
+            // หางกล่องคำพูด
+            const tailX = Math.max(bx + 10, Math.min(bx + bw - 14, centerX * S - 4));
+            hCtx.fillStyle = border;
+            hCtx.fillRect(Math.round(tailX), Math.round(by + bh), 8, 5);
+            hCtx.fillStyle = bg;
+            hCtx.fillRect(Math.round(tailX) + 2, Math.round(by + bh - 2), 4, 5);
+
+            hCtx.fillStyle = fg;
+            hCtx.textAlign = 'center';
+            hCtx.textBaseline = 'middle';
+            hCtx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+            hCtx.restore();
+        }
+
+        const basketColors = ['#10b981', '#f59e0b', '#3b82f6', '#ec4899', '#8b5cf6', '#14b8a6'];
+
+        // ข้อมูลจำลองทั้งระบบ
+        const sim = {
+            running: false,
+            rafId: null,
+            lastTs: 0,
+            clock: 0,
+            speed: 1,
+            timeMode: 'auto', // auto | morning | day | evening | night
+            demoNurseOn: true,
+            soundOn: false,
+            logs: [],
+
+            fridgeOpen: 0,       // 0 = ปิด, 1 = เปิดกว้าง (มีไอเย็นพวยพุ่ง)
+            fridgeTemp: '4.0°C',
+            fridgeTempTimer: 0,
+
+            elevatorOpen: 0,     // 0 = ปิด, 1 = เปิด
+            elevatorTarget: 0,
+            elevatorFloor: '10F',
+            elevatorDir: '',     // 'up' | 'down' | ''
+            elevatorBell: 0,
+
+            phoneRingTimer: 0,
+            phoneRingLabel: '',
+
+            particles: [],
+            basketsOnCheckMat: null, // ตะกร้าที่วางอยู่บนโต๊ะให้เภสัชเช็ค { ward, cold, color, progress }
+            stagingBaskets: [],      // ตะกร้าที่เช็คเสร็จแล้ว รอพยาบาลมารับ { ward, cold, color, isDemo }
+            demoQueueTimer: 3.5,
+            demoWardIdx: 0,
+
+            // คนเดินผ่านฉากหลังในทางเดิน (เพื่อบรรยากาศโรงพยาบาลมีชีวิตชีวา)
+            passerby: { active: false, x: -30, y: 248, dir: 1, timer: 5, shirt: '#38bdf8', hair: '#3b2f2f', frame: 0 },
+
+            // ตัวละครหลัก 3 คนในห้องยา
+            pharmacist: {
+                id: 'phar', x: 252, y: 128, homeX: 252, homeY: 128,
+                targetX: 252, targetY: 128, facing: 'down', walkFrame: 0,
+                state: 'idle', timer: 0,
+                bubble: '', bubbleStyle: 'normal', bubbleTimer: 0,
+                checkingBasket: null, handingTo: null
+            },
+            tech1: {
+                id: 'tech1', x: 168, y: 108, targetX: 112, targetY: 96,
+                facing: 'up', walkFrame: 0,
+                state: 'to_shelf', timer: 0,
+                carryingBasket: null,
+                currentWard: null,
+                bubble: '', bubbleStyle: 'normal', bubbleTimer: 0,
+                stepIdx: 0
+            },
+            tech2: {
+                id: 'tech2', x: 382, y: 110, targetX: 402, targetY: 112,
+                facing: 'up', walkFrame: 0,
+                state: 'counting', timer: 3.5,
+                carryingItem: null,
+                bubble: '', bubbleStyle: 'normal', bubbleTimer: 0,
+                loopIdx: 0
+            },
+            // รายชื่อพยาบาลที่กำลังเดินมา / รอคิว / รับยา / เดินกลับลิฟต์
+            nurses: []
+        };
+
+        function addHospitalLog(msg) {
+            const t = formatNowTime();
+            sim.logs.unshift({ time: t, msg });
+            if (sim.logs.length > 12) sim.logs.pop();
+            const box = document.getElementById('hospitalLogBox');
+            if (!box) return;
+            box.innerHTML = sim.logs.map(item =>
+                `<div class="hospital-log-item"><span class="log-time">${item.time}</span><span>${escapeHtml(item.msg)}</span></div>`
+            ).join('');
+        }
+
+        function spawnParticles(x, y, color, count = 6, vy = -18) {
+            for (let i = 0; i < count; i++) {
+                sim.particles.push({
+                    x: x + (Math.random() - 0.5) * 10,
+                    y: y + (Math.random() - 0.5) * 6,
+                    vx: (Math.random() - 0.5) * 26,
+                    vy: vy - Math.random() * 14,
+                    life: 0.7 + Math.random() * 0.5,
+                    maxLife: 1.2,
+                    color,
+                    size: Math.random() > 0.5 ? 2 : 3
+                });
+            }
+        }
+
+        function setBubble(ent, text, style = 'normal', duration = 2.6) {
+            ent.bubble = text;
+            ent.bubbleStyle = style;
+            ent.bubbleTimer = duration;
+        }
+
+        function moveTowards(ent, tx, ty, speed, dt) {
+            const dx = tx - ent.x;
+            const dy = ty - ent.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist <= speed * dt + 0.4) {
+                ent.x = tx;
+                ent.y = ty;
+                return true;
+            }
+            ent.x += (dx / dist) * speed * dt;
+            ent.y += (dy / dist) * speed * dt;
+            if (Math.abs(dx) > Math.abs(dy)) ent.facing = dx > 0 ? 'right' : 'left';
+            else ent.facing = dy > 0 ? 'down' : 'up';
+            ent.walkFrame += dt * speed * 0.19;
+            return false;
+        }
+
+        function pickNextWardForTech1() {
+            // ให้ความสำคัญกับ Ward ที่กำลังโทรแล้ว -> Ward ที่มียาเย็น -> Ward ที่ยังรอรับยา
+            const called = wards.filter(w => !state.wardData[w] && getCallInfo(w) && !sim.stagingBaskets.some(b => b.ward === w));
+            if (called.length > 0) return { ward: called[0], cold: Boolean(state.coldMeds[called[0]]) };
+
+            const pending = wards.filter(w => !state.wardData[w] && !sim.stagingBaskets.some(b => b.ward === w));
+            if (pending.length > 0) {
+                const chosen = pending[sim.tech1.stepIdx % pending.length];
+                sim.tech1.stepIdx++;
+                return { ward: chosen, cold: Boolean(state.coldMeds[chosen]) };
+            }
+
+            // กรณีครบทุก Ward แล้ว ยังเดินจำลองจัดยาได้เรื่อยๆ
+            const fallback = wards[sim.tech1.stepIdx % wards.length];
+            sim.tech1.stepIdx++;
+            return { ward: fallback, cold: sim.tech1.stepIdx % 3 === 0 };
+        }
+
+        function enqueueNurse(ward, isCold, isDemo = false) {
+            // ป้องกันซ้ำซ้อน
+            if (sim.nurses.some(n => n.ward === ward && n.state !== 'gone' && n.state !== 'to_elevator')) return;
+            const nurseColors = ['#e11d48', '#db2777', '#be123c', '#0284c7'];
+            const short = wardShortNames[ward] || ward;
+            const floor = wardFloors[ward] || '10F';
+            sim.elevatorFloor = floor;
+            sim.elevatorDir = 'down';
+            sim.elevatorTarget = 1;
+            sim.elevatorBell = 1.6;
+
+            sim.nurses.push({
+                id: `nurse_${ward}_${Date.now()}`,
+                ward,
+                short,
+                floor,
+                isCold: Boolean(isCold),
+                isDemo,
+                hasBag: false,
+                x: 37,
+                y: 196,
+                queueIdx: 0,
+                facing: 'right',
+                walkFrame: 0,
+                state: 'emerge', // emerge -> to_queue -> waiting -> receiving -> to_elevator -> gone
+                timer: 0,
+                hair: ['#2d1b14', '#3b2416', '#1e293b', '#451a03'][sim.nurses.length % 4],
+                ribbon: nurseColors[sim.nurses.length % nurseColors.length],
+                bubble: isCold ? `${short} +กระเป๋าเย็น!` : `มารับยา ${short}`,
+                bubbleStyle: isCold ? 'cold' : 'call',
+                bubbleTimer: 3.4
+            });
+            playChime('ding');
+            addHospitalLog(`${isDemo ? '[Demo] ' : ''}พยาบาล ${short} ออกจากลิฟต์ชั้น ${floor}${isCold ? ' (พกกระเป๋ายาเย็น)' : ''}`);
+        }
+
+        // เชื่อม Event จริงจากการ์ด Ward -> ห้องยา Pixel Art
+        function simOnWardCall(ward, isCold) {
+            sim.phoneRingTimer = 2.8;
+            sim.phoneRingLabel = wardShortNames[ward] || ward;
+            setBubble(sim.pharmacist, `โทรแจ้ง ${wardShortNames[ward] || ward}${isCold ? ' +ยาเย็น!' : '!'}`, isCold ? 'cold' : 'call', 3.0);
+            playChime('call');
+            enqueueNurse(ward, isCold, false);
+        }
+
+        function simOnWardUncall(ward) {
+            sim.nurses.forEach(n => {
+                if (n.ward === ward && !n.isDemo && (n.state === 'emerge' || n.state === 'to_queue' || n.state === 'waiting')) {
+                    n.state = 'to_elevator';
+                    setBubble(n, 'ยกเลิกคิว กลับก่อนค่ะ', 'normal', 2.0);
+                }
+            });
+        }
+
+        function simOnWardPickup(ward) {
+            const target = sim.nurses.find(n => n.ward === ward && (n.state === 'waiting' || n.state === 'to_queue' || n.state === 'emerge'));
+            if (target) {
+                target.isCompletingReal = true;
+                target.state = 'to_window';
+                setBubble(target, `รับยา ${target.short}!`, 'ok', 2.2);
+            } else {
+                // หากไม่ได้กดโทรก่อน ก็ให้พยาบาลออกมารับแบบรวดเร็วแสดงการส่งมอบ
+                enqueueNurse(ward, Boolean(state.coldMeds[ward]), false);
+                const newly = sim.nurses[sim.nurses.length - 1];
+                if (newly) newly.isCompletingReal = true;
+            }
+            addHospitalLog(`✔️ ส่งมอบยาให้ ${wardShortNames[ward] || ward} เรียบร้อย`);
+        }
+
+        function updateHospitalSim(dtRaw) {
+            const dt = Math.min(dtRaw, 0.05) * sim.speed;
+            sim.clock += dt;
+
+            // อุณหภูมิตู้เย็นยาแกว่งเบาๆ สมจริง
+            sim.fridgeTempTimer += dt;
+            if (sim.fridgeTempTimer > 2.8) {
+                sim.fridgeTempTimer = 0;
+                const temps = ['4.0°C', '4.1°C', '3.9°C', '4.2°C', '4.0°C'];
+                sim.fridgeTemp = temps[Math.floor(Math.random() * temps.length)];
+            }
+
+            // ลดตัวจับเวลาโทรศัพท์
+            if (sim.phoneRingTimer > 0) sim.phoneRingTimer = Math.max(0, sim.phoneRingTimer - dt);
+            if (sim.elevatorBell > 0) sim.elevatorBell = Math.max(0, sim.elevatorBell - dt);
+
+            // จัดประตูตู้เย็น
+            const fridgeInUse = (sim.tech1.state === 'at_fridge') || (sim.tech2.state === 'check_fridge');
+            const targetFridge = fridgeInUse ? 1 : 0;
+            sim.fridgeOpen += (targetFridge - sim.fridgeOpen) * Math.min(1, dt * 6);
+            if (sim.fridgeOpen > 0.35 && Math.random() < dt * 8) {
+                spawnParticles(40, 96, '#bae6fd', 1, -8);
+            }
+
+            // จัดประตูลิฟต์ (เปิดเมื่อมีพยาบาลกำลังออกหรือกำลังเข้า)
+            const someoneAtElev = sim.nurses.some(n =>
+                (n.state === 'emerge') || (n.state === 'to_elevator' && n.x < 68)
+            );
+            sim.elevatorTarget = someoneAtElev ? 1 : 0;
+            sim.elevatorOpen += (sim.elevatorTarget - sim.elevatorOpen) * Math.min(1, dt * 5);
+
+            // ---- 1. อัปเดตคนจัดยา 1 (Tech #1: หยิบยาจากชั้น & ตู้เย็น -> ยกตะกร้ามาให้เภสัชเช็ค!) ----
+            const t1 = sim.tech1;
+            if (t1.bubbleTimer > 0) t1.bubbleTimer -= dt;
+            switch (t1.state) {
+                case 'to_shelf': {
+                    if (!t1.currentWard) {
+                        t1.currentWard = pickNextWardForTech1();
+                        t1.targetX = 110 + (t1.stepIdx % 2) * 86; // สลับไปชั้น A กับ B
+                        t1.targetY = 98;
+                    }
+                    if (moveTowards(t1, t1.targetX, t1.targetY, 44, dt)) {
+                        t1.facing = 'up';
+                        t1.state = 'picking';
+                        t1.timer = 2.0;
+                        setBubble(t1, `หยิบยา ${wardShortNames[t1.currentWard.ward] || ''}`, 'normal', 2.0);
+                    }
+                    break;
+                }
+                case 'picking': {
+                    t1.timer -= dt;
+                    if (Math.random() < dt * 4) spawnParticles(t1.x, t1.y - 16, '#fde047', 1, -12);
+                    if (t1.timer <= 0) {
+                        const color = basketColors[t1.stepIdx % basketColors.length];
+                        t1.carryingBasket = {
+                            ward: t1.currentWard.ward,
+                            short: wardShortNames[t1.currentWard.ward] || t1.currentWard.ward,
+                            cold: t1.currentWard.cold,
+                            color
+                        };
+                        if (t1.currentWard.cold) {
+                            t1.state = 'to_fridge';
+                            setBubble(t1, 'ไปหยิบยาเย็น 2-8°C', 'cold', 2.2);
+                        } else {
+                            t1.state = 'to_checker';
+                            setBubble(t1, `ยกตะกร้า ${t1.carryingBasket.short} ให้ภก.`, 'alert', 2.4);
+                        }
+                    }
+                    break;
+                }
+                case 'to_fridge': {
+                    if (moveTowards(t1, 68, 102, 42, dt)) {
+                        t1.facing = 'left';
+                        t1.state = 'at_fridge';
+                        t1.timer = 1.9;
+                        setBubble(t1, 'เปิดตู้เย็นหยิบไอซ์แพ็ค', 'cold', 1.9);
+                    }
+                    break;
+                }
+                case 'at_fridge': {
+                    t1.timer -= dt;
+                    if (t1.timer <= 0) {
+                        t1.state = 'to_checker';
+                        setBubble(t1, `ยกตะกร้า+${t1.carryingBasket.short} ❄️`, 'cold', 2.4);
+                    }
+                    break;
+                }
+                case 'to_checker': {
+                    // ยกตะกร้าเดินมาที่จุดวางหน้าโต๊ะเภสัชเช็คยา!
+                    if (moveTowards(t1, 214, 126, 42, dt)) {
+                        t1.facing = 'down';
+                        t1.state = 'handoff';
+                        t1.timer = 1.2;
+                        if (sim.basketsOnCheckMat && sim.stagingBaskets.length < 7) {
+                            // กันคิวติดถ้าเภสัชกำลังถือตะกร้าอยู่: รอแป๊บ
+                            t1.state = 'wait_checker';
+                        } else if (!sim.basketsOnCheckMat) {
+                            sim.basketsOnCheckMat = Object.assign({}, t1.carryingBasket, { progress: 0 });
+                            addHospitalLog(`🧺 คนจัดยา 1 ยกตะกร้า ${t1.carryingBasket.short}${t1.carryingBasket.cold ? ' (+ยาเย็น)' : ''} มาให้เภสัชเช็ค`);
+                            t1.carryingBasket = null;
+                            setBubble(t1, 'วางตะกร้าให้เช็คแล้วค่ะ!', 'ok', 1.8);
+                            spawnParticles(222, 146, '#34d399', 5, -14);
+                        }
+                    }
+                    break;
+                }
+                case 'wait_checker': {
+                    t1.facing = 'right';
+                    if (!sim.basketsOnCheckMat) {
+                        sim.basketsOnCheckMat = Object.assign({}, t1.carryingBasket, { progress: 0 });
+                        addHospitalLog(`🧺 คนจัดยา 1 ยกตะกร้า ${t1.carryingBasket.short} ให้เภสัชเช็ค`);
+                        t1.carryingBasket = null;
+                        t1.state = 'handoff';
+                        t1.timer = 0.9;
+                        setBubble(t1, 'ส่งให้ภก.เช็คค่ะ!', 'ok', 1.5);
+                    }
+                    break;
+                }
+                case 'handoff': {
+                    t1.timer -= dt;
+                    if (t1.timer <= 0) {
+                        t1.currentWard = null;
+                        t1.state = 'return_idle';
+                    }
+                    break;
+                }
+                case 'return_idle': {
+                    if (moveTowards(t1, 152, 114, 42, dt)) {
+                        t1.state = 'to_shelf';
+                    }
+                    break;
+                }
+            }
+
+            // ---- 2. อัปเดตคนจัดยา 2 (Tech #2: นับเม็ดยา / แพ็คซอง / เติมยาขึ้นชั้น / เช็คอุณหภูมิตู้เย็น) ----
+            const t2 = sim.tech2;
+            if (t2.bubbleTimer > 0) t2.bubbleTimer -= dt;
+            switch (t2.state) {
+                case 'counting': {
+                    t2.facing = 'right';
+                    t2.timer -= dt;
+                    if (Math.random() < dt * 3) spawnParticles(414, 102, '#ffffff', 1, -10);
+                    if (t2.timer <= 0) {
+                        t2.loopIdx = (t2.loopIdx + 1) % 3;
+                        if (t2.loopIdx === 0) {
+                            t2.carryingItem = 'refill';
+                            t2.state = 'to_shelf_c';
+                            setBubble(t2, 'นำกล่องยาเติมชั้น C', 'normal', 2.2);
+                        } else if (t2.loopIdx === 1) {
+                            t2.carryingItem = 'tray';
+                            t2.state = 'to_staging';
+                            setBubble(t2, 'วางยาจัดเสร็จบนโต๊ะรอ', 'normal', 2.2);
+                        } else {
+                            t2.carryingItem = null;
+                            t2.state = 'to_check_fridge';
+                            setBubble(t2, 'เช็คอุณหภูมิตู้เย็น', 'cold', 2.0);
+                        }
+                    }
+                    break;
+                }
+                case 'to_shelf_c': {
+                    if (moveTowards(t2, 326, 98, 40, dt)) {
+                        t2.facing = 'up';
+                        t2.state = 'restocking';
+                        t2.timer = 2.1;
+                        setBubble(t2, 'เรียงยา High-Alert', 'alert', 2.0);
+                    }
+                    break;
+                }
+                case 'restocking': {
+                    t2.timer -= dt;
+                    if (Math.random() < dt * 3) spawnParticles(326, 76, '#60a5fa', 1, -10);
+                    if (t2.timer <= 0) {
+                        t2.carryingItem = null;
+                        t2.state = 'to_counter';
+                    }
+                    break;
+                }
+                case 'to_staging': {
+                    if (moveTowards(t2, 168, 130, 38, dt)) {
+                        t2.facing = 'down';
+                        t2.state = 'drop_staging';
+                        t2.timer = 1.4;
+                        t2.carryingItem = null;
+                        setBubble(t2, 'เติมตะกร้าเปล่าครบแล้ว', 'ok', 1.6);
+                    }
+                    break;
+                }
+                case 'drop_staging': {
+                    t2.timer -= dt;
+                    if (t2.timer <= 0) t2.state = 'to_counter';
+                    break;
+                }
+                case 'to_check_fridge': {
+                    if (moveTowards(t2, 74, 112, 38, dt)) {
+                        t2.facing = 'left';
+                        t2.state = 'check_fridge';
+                        t2.timer = 1.8;
+                        setBubble(t2, `จดอุณหภูมิ ${sim.fridgeTemp} ปกติ!`, 'cold', 2.0);
+                    }
+                    break;
+                }
+                case 'check_fridge': {
+                    t2.timer -= dt;
+                    if (t2.timer <= 0) t2.state = 'to_counter';
+                    break;
+                }
+                case 'to_counter': {
+                    if (moveTowards(t2, 382, 110, 42, dt)) {
+                        t2.state = 'counting';
+                        t2.timer = 3.2;
+                        setBubble(t2, 'นับเม็ดยา / แพ็คซอง', 'normal', 2.4);
+                    }
+                    break;
+                }
+            }
+
+            // ---- 3. อัปเดตเภสัชกรเช็คยา (Pharmacist Checker: ตรวจตะกร้าที่ Tech1 ยกมา + ส่งมอบให้พยาบาล) ----
+            const ph = sim.pharmacist;
+            if (ph.bubbleTimer > 0) ph.bubbleTimer -= dt;
+
+            const readyNurse = sim.nurses.find(n =>
+                (n.state === 'waiting' && (n.isDemo || n.isCompletingReal)) ||
+                n.state === 'to_window'
+            );
+
+            if (ph.state === 'idle') {
+                if (readyNurse && readyNurse.state === 'waiting' && readyNurse.timer > 1.4) {
+                    ph.state = 'to_window';
+                    ph.handingTo = readyNurse;
+                    setBubble(ph, `จ่ายยาให้ ${readyNurse.short}`, 'ok', 1.8);
+                } else if (sim.basketsOnCheckMat) {
+                    ph.state = 'checking';
+                    ph.checkingBasket = sim.basketsOnCheckMat;
+                    setBubble(ph, `เช็คยา ${ph.checkingBasket.short}...`, ph.checkingBasket.cold ? 'cold' : 'normal', 2.8);
+                } else {
+                    moveTowards(ph, ph.homeX, ph.homeY, 34, dt);
+                    ph.facing = 'down';
+                }
+            } else if (ph.state === 'checking') {
+                moveTowards(ph, 240, 128, 36, dt);
+                ph.facing = 'down';
+                if (ph.checkingBasket) {
+                    ph.checkingBasket.progress += dt * 0.34;
+                    if (Math.random() < dt * 4) spawnParticles(226, 142, '#fde047', 1, -12);
+                    if (ph.checkingBasket.progress >= 1) {
+                        const doneBasket = ph.checkingBasket;
+                        sim.stagingBaskets.push({
+                            ward: doneBasket.ward,
+                            short: doneBasket.short,
+                            cold: doneBasket.cold,
+                            color: doneBasket.color
+                        });
+                        if (sim.stagingBaskets.length > 6) sim.stagingBaskets.shift();
+                        sim.basketsOnCheckMat = null;
+                        ph.checkingBasket = null;
+                        ph.state = 'idle';
+                        setBubble(ph, `เช็ค ${doneBasket.short} ✓ ผ่าน!`, 'ok', 2.2);
+                        spawnParticles(224, 146, '#10b981', 7, -18);
+                        playChime('check');
+                        addHospitalLog(`✅ เภสัชกรเช็คตะกร้า ${doneBasket.short} ผ่านแล้ว`);
+                    }
+                } else {
+                    ph.state = 'idle';
+                }
+            } else if (ph.state === 'to_window') {
+                if (moveTowards(ph, 336, 130, 44, dt)) {
+                    ph.facing = 'down';
+                    ph.state = 'handing';
+                    ph.timer = 1.6;
+                    const nurse = ph.handingTo;
+                    if (nurse) {
+                        setBubble(ph, nurse.isCold ? `รับยา+ไอซ์แพ็คค่ะ ❄️` : `รับยาเรียบร้อยค่ะ!`, nurse.isCold ? 'cold' : 'ok', 1.8);
+                    }
+                }
+            } else if (ph.state === 'handing') {
+                ph.timer -= dt;
+                if (ph.timer <= 0) {
+                    const nurse = ph.handingTo;
+                    if (nurse && nurse.state !== 'gone') {
+                        nurse.hasBag = true;
+                        nurse.state = 'to_elevator';
+                        nurse.facing = 'left';
+                        setBubble(nurse, `ขอบคุณค่ะ ♥`, 'ok', 2.0);
+                        spawnParticles(nurse.x, nurse.y - 20, '#f43f5e', 6, -20);
+                        // ลบตะกร้าของวอร์ดนี้ออกจากโต๊ะรอรับ
+                        const bIdx = sim.stagingBaskets.findIndex(b => b.ward === nurse.ward);
+                        if (bIdx >= 0) sim.stagingBaskets.splice(bIdx, 1);
+                        playChime('pickup');
+                    }
+                    ph.handingTo = null;
+                    ph.state = 'idle';
+                }
+            }
+
+            // ---- 4. จัดคิวและอัปเดตพยาบาล (Nurses) ----
+            const activeQueue = sim.nurses.filter(n => n.state === 'emerge' || n.state === 'to_queue' || n.state === 'waiting' || n.state === 'to_window');
+            activeQueue.forEach((n, idx) => { n.queueIdx = idx; });
+
+            sim.nurses.forEach(n => {
+                if (n.bubbleTimer > 0) n.bubbleTimer -= dt;
+                const slotX = 336 - Math.min(n.queueIdx, 5) * 32;
+                const slotY = 186;
+
+                if (n.state === 'emerge') {
+                    if (moveTowards(n, 74, 194, 34, dt)) {
+                        n.state = 'to_queue';
+                    }
+                } else if (n.state === 'to_queue') {
+                    if (moveTowards(n, slotX, slotY, 44, dt)) {
+                        n.facing = 'up';
+                        n.state = 'waiting';
+                        n.timer = 0;
+                    }
+                } else if (n.state === 'waiting') {
+                    n.timer += dt;
+                    if (Math.abs(n.x - slotX) > 2) {
+                        moveTowards(n, slotX, slotY, 36, dt);
+                    } else {
+                        n.facing = 'up';
+                    }
+                    if (n.isCompletingReal && n.queueIdx === 0) {
+                        n.state = 'to_window';
+                    }
+                } else if (n.state === 'to_window') {
+                    if (moveTowards(n, 336, 184, 46, dt)) {
+                        n.facing = 'up';
+                        n.state = 'waiting';
+                        n.timer = 2.0; // เรียกเภสัชให้มาส่งมอบทันที
+                    }
+                } else if (n.state === 'to_elevator') {
+                    if (moveTowards(n, 37, 196, 46, dt)) {
+                        sim.elevatorFloor = n.floor;
+                        sim.elevatorDir = 'up';
+                        n.state = 'gone';
+                    }
+                }
+            });
+            sim.nurses = sim.nurses.filter(n => n.state !== 'gone');
+
+            // สร้างพยาบาล Demo อัตโนมัติเมื่อเปิดโหมด Demo และยังไม่มีคิวจริงรอรับ
+            if (sim.demoNurseOn) {
+                const realActive = sim.nurses.some(n => !n.isDemo);
+                const demoActive = sim.nurses.some(n => n.isDemo);
+                if (!realActive && !demoActive) {
+                    sim.demoQueueTimer -= dt;
+                    if (sim.demoQueueTimer <= 0) {
+                        const demoWard = wards[sim.demoWardIdx % wards.length];
+                        const demoCold = (sim.demoWardIdx % 2 === 0);
+                        sim.demoWardIdx++;
+                        enqueueNurse(demoWard, demoCold, true);
+                        sim.demoQueueTimer = 7.5;
+                    }
+                }
+            }
+
+            // ---- 5. คนเดินผ่านฉากหลังในทางเดินโรงพยาบาล ----
+            const pb = sim.passerby;
+            if (!pb.active) {
+                pb.timer -= dt;
+                if (pb.timer <= 0) {
+                    pb.active = true;
+                    pb.dir = Math.random() > 0.5 ? 1 : -1;
+                    pb.x = pb.dir === 1 ? -18 : PX_W + 18;
+                    pb.shirt = ['#0ea5e9', '#14b8a6', '#a855f7', '#f59e0b'][Math.floor(Math.random() * 4)];
+                    pb.hair = ['#1e293b', '#3b2416', '#475569'][Math.floor(Math.random() * 3)];
+                }
+            } else {
+                pb.x += pb.dir * 32 * dt;
+                pb.frame += dt * 7;
+                if (pb.x < -30 || pb.x > PX_W + 30) {
+                    pb.active = false;
+                    pb.timer = 7 + Math.random() * 9;
+                }
+            }
+
+            // ---- 6. อนุภาค Sparkles & ไอเย็น ----
+            sim.particles.forEach(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+            });
+            sim.particles = sim.particles.filter(p => p.life > 0);
+
+            updateStaffCards();
+        }
+
+        function updateStaffCards() {
+            const elP = document.getElementById('statusPhar');
+            const elT1 = document.getElementById('statusTech1');
+            const elT2 = document.getElementById('statusTech2');
+            const elN = document.getElementById('statusNurse');
+            if (!elP) return;
+
+            elP.textContent = sim.pharmacist.state === 'checking' && sim.pharmacist.checkingBasket
+                ? `กำลังเช็ค ${sim.pharmacist.checkingBasket.short} (${Math.round(sim.pharmacist.checkingBasket.progress * 100)}%)`
+                : sim.pharmacist.state === 'handing' || sim.pharmacist.state === 'to_window'
+                ? 'กำลังส่งมอบยาให้พยาบาล'
+                : sim.phoneRingTimer > 0
+                ? `โทรแจ้ง ${sim.phoneRingLabel}`
+                : 'ตรวจใบสั่งยาที่โต๊ะ';
+
+            elT1.textContent = sim.tech1.state === 'picking'
+                ? `กำลังหยิบยาจากชั้น`
+                : sim.tech1.state === 'to_fridge' || sim.tech1.state === 'at_fridge'
+                ? 'หยิบยาเย็นจากตู้ 2-8°C'
+                : sim.tech1.state === 'to_checker' || sim.tech1.state === 'wait_checker'
+                ? `ยกตะกร้า ${sim.tech1.carryingBasket ? sim.tech1.carryingBasket.short : ''} ให้ภก.เช็ค`
+                : 'เตรียมเดินหยิบตะกร้าถัดไป';
+
+            elT2.textContent = sim.tech2.state === 'counting'
+                ? 'นับเม็ดยา / แพ็คซอง'
+                : sim.tech2.state === 'to_shelf_c' || sim.tech2.state === 'restocking'
+                ? 'เติมยา High-Alert ชั้น C'
+                : sim.tech2.state === 'to_check_fridge' || sim.tech2.state === 'check_fridge'
+                ? `เช็คอุณหภูมิตู้เย็น (${sim.fridgeTemp})`
+                : 'นำตะกร้าเปล่ามาวางเตรียม';
+
+            if (sim.nurses.length === 0) {
+                elN.textContent = sim.demoNurseOn ? 'กำลังรอลิฟต์เปิด...' : 'รอคุณกดโทรแจ้ง Ward';
+            } else {
+                const n0 = sim.nurses[0];
+                elN.textContent = n0.state === 'to_elevator'
+                    ? `${n0.short} รับยาแล้ว กำลังกลับ`
+                    : `${sim.nurses.length} คน · ${n0.short}${n0.isCold ? ' (มีกระเป๋าเย็น)' : ''}`;
+            }
+        }
+
+        /* =========================================================
+           9. วาดฉากโรงพยาบาล Pixel Art แบบละเอียดสุดๆ
+        ========================================================= */
+        function getSkyPalette() {
+            let mode = sim.timeMode;
+            if (mode === 'auto') {
+                const h = new Date().getHours();
+                if (h >= 6 && h < 10) mode = 'morning';
+                else if (h >= 10 && h < 16) mode = 'day';
+                else if (h >= 16 && h < 19) mode = 'evening';
+                else mode = 'night';
+            }
+            if (mode === 'morning') return { top: '#7dd3fc', bot: '#fef08a', cloud: '#ffffff', city: '#64748b', night: false };
+            if (mode === 'day') return { top: '#38bdf8', bot: '#bae6fd', cloud: '#ffffff', city: '#64748b', night: false };
+            if (mode === 'evening') return { top: '#7c3aed', bot: '#fb923c', cloud: '#fed7aa', city: '#334155', night: false };
+            return { top: '#0f172a', bot: '#1e3a8a', cloud: '#334155', city: '#020617', night: true };
+        }
+
+        function drawWindow(x, y, w, h, sky) {
+            pxOutline(x, y, w, h, sky.top, '#0f3d2e');
+            px(x + 1, y + Math.floor(h * 0.55), w - 2, Math.ceil(h * 0.45) - 1, sky.bot);
+
+            // ดวงดาว / พระอาทิตย์ / พระจันทร์
+            if (sky.night) {
+                const twinkle = Math.sin(sim.clock * 4 + x) > 0.2;
+                px(x + 10, y + 6, 1, 1, '#fef08a');
+                px(x + 28, y + 9, twinkle ? 2 : 1, 1, '#fef9c3');
+                px(x + w - 18, y + 6, 1, 1, '#ffffff');
+                // พระจันทร์เสี้ยว
+                px(x + w - 14, y + 5, 6, 6, '#fef08a');
+                px(x + w - 12, y + 5, 5, 5, sky.top);
+            } else {
+                // เมฆลอยช้าๆ
+                const cx1 = x + 4 + ((sim.clock * 5 + x) % (w - 22));
+                px(cx1, y + 7, 14, 4, sky.cloud);
+                px(cx1 + 3, y + 5, 8, 3, sky.cloud);
+            }
+
+            // เงาตึกกรุงเทพฯ/โรงพยาบาลข้างนอก
+            const bldY = y + h - 10;
+            px(x + 3, bldY - 2, 10, 11, sky.city);
+            px(x + 15, bldY - 5, 12, 14, sky.city);
+            px(x + 30, bldY - 1, 9, 10, sky.city);
+            px(x + 42, bldY - 6, 14, 15, sky.city);
+            px(x + 59, bldY - 3, 12, 12, sky.city);
+            if (sky.night) {
+                px(x + 18, bldY - 2, 2, 2, '#fde047');
+                px(x + 46, bldY - 3, 2, 2, '#fde047');
+                px(x + 50, bldY + 1, 2, 2, '#fef08a');
+            }
+
+            // กรอบกระจกแบ่งช่อง
+            px(x + Math.floor(w / 2), y, 2, h, '#0f3d2e');
+            px(x, y + Math.floor(h * 0.68), w, 2, '#0f3d2e');
+            // แสงสะท้อนกระจก
+            px(x + 4, y + 3, 2, 8, 'rgba(255,255,255,0.4)');
+            px(x + 8, y + 3, 1, 5, 'rgba(255,255,255,0.3)');
+        }
+
+        function drawWallClock(cx, cy) {
+            pxOutline(cx - 8, cy - 8, 16, 16, '#ffffff', '#0f3d2e');
+            px(cx, cy - 6, 1, 1, '#0f3d2e');
+            px(cx, cy + 5, 1, 1, '#0f3d2e');
+            px(cx - 6, cy, 1, 1, '#0f3d2e');
+            px(cx + 5, cy, 1, 1, '#0f3d2e');
+            const d = new Date();
+            const hAng = ((d.getHours() % 12) + d.getMinutes() / 60) * Math.PI / 6 - Math.PI / 2;
+            const mAng = d.getMinutes() * Math.PI / 30 - Math.PI / 2;
+            px(cx + Math.cos(hAng) * 3, cy + Math.sin(hAng) * 3, 2, 2, '#0f3d2e');
+            px(cx + Math.cos(mAng) * 5, cy + Math.sin(mAng) * 5, 1, 1, '#dc2626');
+            px(cx, cy, 2, 2, '#0f3d2e');
+        }
+
+        function drawShelf(x, y, label, palette, isHighAlert = false) {
+            pxOutline(x, y, 86, 48, '#334155', '#0f172a');
+            px(x + 2, y + 2, 82, 44, isHighAlert ? '#450a0a' : '#78350f');
+            // แถบหัวชั้น
+            px(x + 2, y + 2, 82, 7, isHighAlert ? '#dc2626' : '#0f766e');
+            drawCrispText(label, x + 43, y + 5.5, { size: 9, bold: true, color: '#ffffff' });
+
+            // 3 ชั้นวางยา
+            for (let row = 0; row < 3; row++) {
+                const ry = y + 11 + row * 12;
+                px(x + 4, ry + 8, 78, 3, isHighAlert ? '#991b1b' : '#b45309');
+                // วาดขวดยาและกล่องยาหลากหลายสี
+                for (let bx = x + 6; bx < x + 78; bx += 7) {
+                    const c = palette[(bx + row * 3) % palette.length];
+                    const tall = ((bx + row) % 3 === 0) ? 7 : 5;
+                    px(bx, ry + (8 - tall), 5, tall, c);
+                    px(bx + 1, ry + (8 - tall) - 1, 3, 1, '#f8fafc'); // ฝาขวด
+                    if ((bx + row) % 2 === 0) px(bx + 1, ry + 5, 3, 2, 'rgba(255,255,255,0.6)'); // ฉลากยา
+                }
+            }
+        }
+
+        function drawFridge() {
+            const x = 14, y = 44, w = 48, h = 76;
+            // ตัวตู้เย็นยา 2-8°C
+            pxOutline(x, y, w, h, '#e0f2fe', '#0c4a6e');
+            px(x + 2, y + 2, w - 4, 11, '#0284c7');
+            // จอ LED แสดงอุณหภูมิ
+            px(x + 7, y + 4, 28, 7, '#0f172a');
+            drawCrispText(sim.fridgeTemp, x + 21, y + 7.6, { size: 8, bold: true, color: '#38bdf8' });
+            px(x + 38, y + 5, 4, 4, '#22c55e');
+
+            // ช่องภายในตู้เย็น
+            pxOutline(x + 4, y + 16, w - 8, h - 22, '#0ea5e9', '#0369a1');
+            px(x + 6, y + 18, w - 12, h - 26, sim.fridgeOpen > 0.2 ? '#bae6fd' : '#7dd3fc');
+            // 3 ชั้นยาเย็น + ไอซ์แพ็ค
+            for (let r = 0; r < 3; r++) {
+                const sy = y + 32 + r * 14;
+                px(x + 6, sy, w - 12, 2, '#f8fafc');
+                px(x + 9, sy - 7, 5, 7, '#2563eb');
+                px(x + 16, sy - 6, 4, 6, '#ffffff');
+                px(x + 22, sy - 8, 6, 8, '#0284c7');
+                px(x + 30, sy - 6, 5, 6, '#60a5fa');
+            }
+            // บานประตูกระจกที่เปิดได้จริง
+            const doorOffset = Math.round(sim.fridgeOpen * 28);
+            if (doorOffset < 26) {
+                px(x + 5 + doorOffset, y + 17, w - 10 - doorOffset, h - 24, 'rgba(255,255,255,0.22)');
+                px(x + 8 + doorOffset, y + 20, 2, 16, 'rgba(255,255,255,0.55)');
+                px(x + w - 9, y + 40, 3, 12, '#0c4a6e'); // มือจับ
+            }
+            // ป้าย 2-8°C ด้านล่าง
+            px(x + 10, y + h - 5, 28, 3, '#1e3a8a');
+            drawCrispText('ตู้ยาเย็น', x + 24, y - 5, { size: 9, bold: true, color: '#ffffff', stroke: '#0c4a6e' });
+        }
+
+        function drawPrepackStation() {
+            const x = 386, y = 46;
+            // เครื่องแพ็คยาอัตโนมัติ
+            pxOutline(x, y, 76, 40, '#cbd5e1', '#1e293b');
+            px(x + 4, y + 4, 34, 18, '#334155');
+            px(x + 7, y + 7, 28, 12, '#0ea5e9');
+            const blink = Math.floor(sim.clock * 4) % 2 === 0;
+            px(x + 44, y + 7, 5, 5, blink ? '#22c55e' : '#15803d');
+            px(x + 52, y + 7, 5, 5, '#f59e0b');
+            px(x + 60, y + 7, 5, 5, '#ef4444');
+            // ช่องกระดาษซองยาไหลออก
+            const paperDrop = Math.floor((sim.clock * 8) % 6);
+            px(x + 44, y + 22, 22, 4, '#0f172a');
+            px(x + 47, y + 24, 16, 8 + paperDrop, '#f8fafc');
+            px(x + 47, y + 28 + Math.min(paperDrop, 3), 16, 1, '#94a3b8');
+            drawCrispText('PACK', x + 21, y + 13, { size: 8, bold: true, color: '#ffffff' });
+
+            // โต๊ะนับเม็ดยา (ข้างขวา)
+            pxOutline(x + 12, y + 42, 64, 32, '#fef3c7', '#78350f');
+            px(x + 14, y + 44, 60, 4, '#d97706');
+            // ถาดนับยาสีฟ้า
+            px(x + 22, y + 52, 16, 11, '#3b82f6');
+            px(x + 25, y + 55, 3, 2, '#ffffff');
+            px(x + 30, y + 56, 2, 2, '#fde047');
+            px(x + 26, y + 59, 2, 2, '#ffffff');
+            // กองตะกร้าเปล่าเตรียมจัด
+            pxOutline(x + 48, y + 50, 20, 12, '#10b981', '#064e3b');
+            pxOutline(x + 50, y + 46, 20, 12, '#f59e0b', '#78350f');
+        }
+
+        function drawBasket(x, y, basket) {
+            // ตะกร้ายา Pixel Art
+            const c = basket.color || '#10b981';
+            pxOutline(x - 8, y - 5, 16, 10, c, '#0f172a');
+            // หูตะกร้า
+            px(x - 7, y - 6, 3, 2, '#f8fafc');
+            px(x + 4, y - 6, 3, 2, '#f8fafc');
+            // ขวดยาข้างใน
+            px(x - 5, y - 3, 3, 4, '#fde047');
+            px(x - 1, y - 4, 3, 5, '#ffffff');
+            px(x + 3, y - 3, 3, 4, basket.cold ? '#38bdf8' : '#fb7185');
+            if (basket.cold) {
+                // ไอคอนน้ำแข็ง / ยาเย็น
+                px(x - 1, y - 9, 3, 3, '#38bdf8');
+                px(x, y - 10, 1, 5, '#ffffff');
+            }
+        }
+
+        function drawPlant(x, y) {
+            pxOutline(x - 6, y, 12, 10, '#c2410c', '#431407');
+            px(x - 7, y - 1, 14, 3, '#ea580c');
+            px(x - 6, y - 8, 5, 8, '#15803d');
+            px(x - 2, y - 12, 5, 11, '#22c55e');
+            px(x + 2, y - 9, 5, 8, '#16a34a');
+            px(x - 4, y - 10, 2, 2, '#86efac');
+        }
+
+        function drawElevator() {
+            const x = 14, y = 152, w = 48, h = 68;
+            // กรอบลิฟต์เหล็ก
+            pxOutline(x - 2, y - 2, w + 4, h + 4, '#64748b', '#0f172a');
+            // หน้าจอ LED แสดงชั้น
+            pxOutline(x + 8, y + 3, 32, 11, '#0f172a', '#334155');
+            drawCrispText(sim.elevatorFloor, x + 21, y + 8.6, { size: 9, bold: true, color: '#fde047' });
+            // ลูกศรขึ้น/ลง
+            const arrowCol = sim.elevatorDir === 'down' ? '#22c55e' : (sim.elevatorDir === 'up' ? '#38bdf8' : '#475569');
+            px(x + 33, y + 6, 4, 4, arrowCol);
+
+            // ภายในลิฟต์ (สว่างสีทองอุ่นเมื่อเปิด)
+            px(x + 4, y + 17, w - 8, h - 18, '#fef3c7');
+            px(x + 6, y + 19, w - 12, 10, '#fde68a');
+            // บานประตูลิฟต์เลื่อนซ้ายขวา
+            const halfW = Math.round(((w - 8) / 2) * (1 - sim.elevatorOpen));
+            if (halfW > 1) {
+                pxOutline(x + 4, y + 17, halfW, h - 18, '#94a3b8', '#334155');
+                pxOutline(x + w - 4 - halfW, y + 17, halfW, h - 18, '#94a3b8', '#334155');
+            }
+            if (sim.elevatorBell > 0) {
+                drawCrispText('DING! ♪', x + w / 2, y - 8, { size: 9, bold: true, color: '#fef08a', stroke: '#0f172a' });
+            }
+            drawCrispText('ลิฟต์', x + w / 2, y + h + 9, { size: 9, bold: true, color: '#0f3d2e' });
+        }
+
+        function drawCounters() {
+            // เคาน์เตอร์ยาวแบ่งโซนห้องยา (บน) กับทางเดิน (ล่าง)
+            px(96, 138, 366, 36, '#0f3d2e');
+            // ท็อปไม้สีครีมอบอุ่น
+            px(98, 140, 362, 14, '#fde68a');
+            px(98, 152, 362, 3, '#d97706');
+            // ด้านหน้าเคาน์เตอร์สีเขียวมินต์โรงพยาบาล
+            px(98, 155, 362, 17, '#14b8a6');
+            px(98, 168, 362, 4, '#0f766e');
+            // ลายเส้นช่องไม้
+            for (let lx = 136; lx < 452; lx += 44) {
+                px(lx, 155, 2, 17, '#0f766e');
+            }
+
+            // แผ่นยางวางตะกร้าให้เภสัชเช็ค (x: 204..238)
+            pxOutline(204, 141, 34, 12, '#d1fae5', '#047857');
+            if (sim.basketsOnCheckMat) {
+                drawBasket(221, 146, sim.basketsOnCheckMat);
+                // แถบ Progress การเช็คยา
+                if (sim.pharmacist.checkingBasket) {
+                    const p = Math.min(1, sim.pharmacist.checkingBasket.progress);
+                    pxOutline(206, 133, 30, 5, '#e2e8f0', '#0f172a');
+                    px(207, 134, Math.round(28 * p), 3, '#10b981');
+                }
+            } else {
+                drawCrispText('วางเช็ค', 221, 147, { size: 7.5, bold: true, color: '#065f46' });
+            }
+
+            // ตะกร้าที่เช็คเสร็จแล้ว บนโต๊ะ Staging Rack (x: 108..198)
+            sim.stagingBaskets.slice(0, 6).forEach((b, i) => {
+                drawBasket(114 + (i % 5) * 18, 146 - Math.floor(i / 5) * 8, b);
+            });
+
+            // คอมพิวเตอร์ HIS ของเภสัชกรเช็คยา
+            pxOutline(258, 128, 22, 14, '#1e293b', '#0f172a');
+            px(260, 130, 18, 10, '#0284c7');
+            const scanY = 131 + Math.floor((sim.clock * 8) % 8);
+            px(260, scanY, 18, 1, '#7dd3fc');
+            px(266, 142, 6, 3, '#334155');
+            px(259, 146, 20, 4, '#cbd5e1'); // คีย์บอร์ด
+
+            // โทรศัพท์บนโต๊ะเภสัช (สั่นเมื่อกดโทร!)
+            const shake = sim.phoneRingTimer > 0 ? Math.sin(sim.clock * 45) * 1.6 : 0;
+            px(286 + shake, 142, 11, 7, '#dc2626');
+            px(285 + shake, 140, 13, 3, '#991b1b');
+            if (sim.phoneRingTimer > 0) {
+                px(282, 136, 2, 2, '#fde047');
+                px(299, 136, 2, 2, '#fde047');
+            }
+
+            // โคมไฟตั้งโต๊ะสีเขียวสุดอบอุ่น
+            px(244, 141, 6, 8, '#065f46');
+            px(241, 139, 12, 4, '#10b981');
+
+            // ช่องกระจกจ่ายยา IPD (x: 306..396)
+            px(306, 116, 4, 24, '#cbd5e1');
+            px(394, 116, 4, 24, '#cbd5e1');
+            px(306, 114, 92, 5, '#0f3d2e');
+            pxOutline(314, 102, 76, 13, '#0284c7', '#0c4a6e');
+            drawCrispText('ช่องรับยา IPD', 352, 108.5, { size: 9, bold: true, color: '#ffffff' });
+            // สัญลักษณ์กระเป๋ายาเย็นด้านหน้าเคาน์เตอร์
+            pxOutline(306, 157, 88, 13, '#0f172a', '#e2e8f0');
+            const activeCall = wards.find(w => !state.wardData[w] && getCallInfo(w));
+            const boardMsg = activeCall
+                ? `คิว: ${wardShortNames[activeCall]}${state.coldMeds[activeCall] ? ' ❄️' : ''}`
+                : (sim.nurses.length > 0 ? `เรียก: ${sim.nurses[0].short}` : 'พร้อมให้บริการ');
+            drawCrispText(boardMsg, 350, 163.5, { size: 8.5, bold: true, color: '#fde047' });
+
+            // กระดิ่งเรียก + ขวดเจลล้างมือ
+            px(378, 143, 6, 5, '#facc15');
+            px(406, 139, 6, 10, '#38bdf8');
+            px(408, 136, 3, 3, '#ffffff');
+        }
+
+        // วาดตัวละคร Pixel Art (รายละเอียดครบ ผม แว่น ชุด หมวก รองเท้า กระเป๋า ตะกร้า!)
+        function drawPixelChar(ent, role) {
+            const cx = Math.round(ent.x);
+            const cy = Math.round(ent.y);
+            const walking = ent.walkFrame > 0 && (
+                ent.state === 'to_shelf' || ent.state === 'to_fridge' || ent.state === 'to_checker' ||
+                ent.state === 'return_idle' || ent.state === 'to_shelf_c' || ent.state === 'to_staging' ||
+                ent.state === 'to_check_fridge' || ent.state === 'to_counter' || ent.state === 'to_window' ||
+                ent.state === 'emerge' || ent.state === 'to_queue' || ent.state === 'to_elevator' || ent.active
+            );
+            const legSwing = walking ? Math.round(Math.sin(ent.walkFrame) * 2) : 0;
+            const bob = walking ? Math.abs(Math.round(Math.cos(ent.walkFrame))) : (Math.sin(sim.clock * 2.6 + cx) > 0.65 ? 1 : 0);
+
+            // เงาใต้เท้า
+            px(cx - 7, cy - 2, 14, 4, 'rgba(15, 23, 42, 0.25)');
+
+            let shirt = '#ffffff', pants = '#1e293b', coat = null, hair = '#2d1b14', skin = '#fed7aa', hat = null;
+            if (role === 'phar') {
+                shirt = '#0f766e'; coat = '#ffffff'; pants = '#334155'; hair = '#1e293b';
+            } else if (role === 'tech1') {
+                shirt = '#14b8a6'; pants = '#0f766e'; hair = '#451a03'; hat = '#99f6e4';
+            } else if (role === 'tech2') {
+                shirt = '#3b82f6'; pants = '#1d4ed8'; hair = '#2d1b14'; hat = '#bfdbfe';
+            } else if (role === 'nurse') {
+                shirt = '#ffffff'; pants = '#f1f5f9'; hair = ent.hair || '#2d1b14'; hat = 'nurse';
+            } else if (role === 'passerby') {
+                shirt = ent.shirt; pants = '#475569'; hair = ent.hair;
+            }
+
+            // ขา & รองเท้า
+            px(cx - 5, cy - 7 + legSwing, 4, 6, pants);
+            px(cx + 1, cy - 7 - legSwing, 4, 6, pants);
+            px(cx - 6, cy - 2 + legSwing, 5, 2, role === 'nurse' ? '#e2e8f0' : '#0f172a');
+            px(cx + 1, cy - 2 - legSwing, 5, 2, role === 'nurse' ? '#e2e8f0' : '#0f172a');
+
+            // ลำตัว & เสื้อ
+            pxOutline(cx - 6, cy - 17 - bob, 12, 11, shirt, '#0f172a');
+            if (coat) {
+                // เสื้อกาวน์เภสัชสีขาว + คอปก
+                px(cx - 6, cy - 17 - bob, 4, 12, coat);
+                px(cx + 2, cy - 17 - bob, 4, 12, coat);
+                px(cx - 2, cy - 16 - bob, 4, 3, '#0f766e');
+                // บัตรพนักงาน + หูฟัง/ปากกา
+                px(cx + 2, cy - 13 - bob, 2, 3, '#38bdf8');
+                px(cx - 4, cy - 12 - bob, 1, 3, '#ef4444');
+            }
+            if (role === 'tech1' || role === 'tech2') {
+                // ผ้ากันเปื้อนจัดยา
+                px(cx - 4, cy - 13 - bob, 8, 7, '#0f172a');
+                px(cx - 3, cy - 12 - bob, 6, 5, '#e2e8f0');
+                px(cx - 2, cy - 15 - bob, 1, 3, '#fde047'); // ปากกาในกระเป๋า
+            }
+            if (role === 'nurse') {
+                // แถบแดง/กากบาทชุดพยาบาล + กระเป๋า
+                px(cx - 5, cy - 14 - bob, 10, 1, ent.ribbon || '#e11d48');
+                px(cx - 5, cy - 9 - bob, 10, 2, '#ffffff');
+            }
+
+            // แขน (ถ้ากำลังยกตะกร้า จะยกแขนสองข้างด้านหน้า!)
+            const carrying = (role === 'tech1' && ent.carryingBasket) || (role === 'tech2' && ent.carryingItem);
+            if (carrying) {
+                px(cx - 8, cy - 18 - bob, 3, 6, skin);
+                px(cx + 5, cy - 18 - bob, 3, 6, skin);
+            } else {
+                px(cx - 8, cy - 16 - bob - legSwing, 3, 6, coat || shirt);
+                px(cx + 5, cy - 16 - bob + legSwing, 3, 6, coat || shirt);
+                px(cx - 8, cy - 11 - bob - legSwing, 3, 2, skin);
+                px(cx + 5, cy - 11 - bob + legSwing, 3, 2, skin);
+            }
+
+            // ศีรษะ
+            pxOutline(cx - 6, cy - 28 - bob, 12, 11, skin, '#0f172a');
+            // ผม
+            px(cx - 6, cy - 29 - bob, 12, 4, hair);
+            if (ent.facing !== 'up') {
+                // ตา (กระพริบตาได้!)
+                const blink = (Math.sin(sim.clock * 1.4 + cx * 0.2) > 0.96);
+                if (!blink) {
+                    px(cx - 3, cy - 22 - bob, 2, 2, '#0f172a');
+                    px(cx + 1, cy - 22 - bob, 2, 2, '#0f172a');
+                } else {
+                    px(cx - 3, cy - 21 - bob, 2, 1, '#0f172a');
+                    px(cx + 1, cy - 21 - bob, 2, 1, '#0f172a');
+                }
+                // แก้มชมพูอ่อน
+                px(cx - 4, cy - 20 - bob, 2, 1, '#fda4af');
+                px(cx + 2, cy - 20 - bob, 2, 1, '#fda4af');
+                // แว่นตาของเภสัชกรเช็คยา
+                if (role === 'phar') {
+                    px(cx - 5, cy - 23 - bob, 4, 3, 'rgba(56,189,248,0.22)');
+                    px(cx + 1, cy - 23 - bob, 4, 3, 'rgba(56,189,248,0.22)');
+                    px(cx - 1, cy - 22 - bob, 2, 1, '#0f172a');
+                }
+            }
+            if (role === 'tech2') {
+                // มัดผมหางม้าแยกจากคนจัดยา 1
+                px(cx + 5, cy - 27 - bob, 4, 5, hair);
+            }
+
+            // หมวกจัดยา / หมวกพยาบาลพร้อมกากบาทแดง
+            if (hat === 'nurse') {
+                pxOutline(cx - 5, cy - 33 - bob, 10, 5, '#ffffff', '#0f172a');
+                px(cx - 1, cy - 32 - bob, 2, 3, '#ef4444');
+                px(cx - 2, cy - 31 - bob, 4, 1, '#ef4444');
+            } else if (hat) {
+                px(cx - 6, cy - 30 - bob, 12, 3, hat);
+            }
+
+            // พร็อพในมือ!
+            if (role === 'tech1' && ent.carryingBasket) {
+                drawBasket(cx, cy - 20 - bob, ent.carryingBasket);
+            }
+            if (role === 'tech2' && ent.carryingItem === 'refill') {
+                pxOutline(cx - 5, cy - 20 - bob, 10, 8, '#fbbf24', '#78350f');
+                px(cx - 3, cy - 17 - bob, 6, 2, '#ffffff');
+            }
+            if (role === 'tech2' && ent.carryingItem === 'tray') {
+                pxOutline(cx - 6, cy - 16 - bob, 12, 5, '#3b82f6', '#1e3a8a');
+                px(cx - 3, cy - 15 - bob, 2, 2, '#ffffff');
+                px(cx + 1, cy - 15 - bob, 2, 2, '#fde047');
+            }
+            if (role === 'phar' && ent.state === 'checking') {
+                // แว่นขยายเช็คยา
+                pxOutline(cx - 10, cy - 16 - bob, 6, 6, '#bae6fd', '#0f172a');
+            }
+            if (role === 'nurse' && ent.isCold) {
+                // กระเป๋ายาเย็นสีฟ้าถือข้างตัว!
+                pxOutline(cx + 5, cy - 12 - bob, 10, 9, '#2563eb', '#1e3a8a');
+                px(cx + 7, cy - 14 - bob, 6, 2, '#1e3a8a');
+                px(cx + 9, cy - 9 - bob, 2, 3, '#ffffff');
+                px(cx + 8, cy - 8 - bob, 4, 1, '#ffffff');
+            }
+            if (role === 'nurse' && ent.hasBag) {
+                // ถุงยาที่รับจากเภสัชเรียบร้อย
+                pxOutline(cx - 12, cy - 11 - bob, 8, 9, '#f0fdf4', '#065f46');
+                px(cx - 10, cy - 13 - bob, 4, 2, '#10b981');
+                px(cx - 9, cy - 7 - bob, 2, 2, '#ef4444');
+            }
+
+            // ป้ายชื่อบนหัวของพยาบาล
+            if (role === 'nurse') {
+                drawCrispText(ent.short, cx, cy - 39 - bob, {
+                    size: 9.5,
+                    bold: true,
+                    color: ent.isCold ? '#1e3a8a' : '#881337',
+                    stroke: '#ffffff'
+                });
+            }
+            // กล่องคำพูด Bubble
+            if (ent.bubble && ent.bubbleTimer > 0) {
+                drawSpeechBubble(ent.bubble, cx, cy - (role === 'nurse' ? 43 : 33) - bob, ent.bubbleStyle);
+            }
+        }
+
+        function drawHospitalFrame() {
+            if (!hCtx) return;
+            const sky = getSkyPalette();
+
+            // 1. ผนังด้านบน + หน้าต่างเห็นท้องฟ้าจริง
+            px(0, 0, PX_W, 44, '#e2e8f0');
+            px(0, 40, PX_W, 4, '#0f766e');
+            drawWindow(20, 6, 86, 30, sky);
+            drawWindow(374, 6, 86, 30, sky);
+
+            // ป้ายห้องจ่ายยาตรงกลาง
+            pxOutline(118, 6, 244, 28, '#0f766e', '#042f2e');
+            px(124, 10, 20, 20, '#ffffff');
+            px(131, 13, 6, 14, '#ef4444');
+            px(127, 17, 14, 6, '#ef4444');
+            drawCrispText('ห้องจ่ายยาผู้ป่วยใน (IPD)', 249, 20, { size: 13, bold: true, color: '#ffffff' });
+
+            // นาฬิกาติดผนังจริง + แอร์
+            drawWallClock(112, 22);
+            pxOutline(318, 12, 46, 14, '#f8fafc', '#475569');
+            px(322, 21, 38, 2, '#94a3b8');
+            if (Math.floor(sim.clock * 2) % 2 === 0) {
+                px(328, 28, 1, 5, '#bae6fd');
+                px(344, 30, 1, 5, '#bae6fd');
+            }
+
+            // 2. พื้นห้องยาภายใน (กระเบื้องครีมอ่อน อบอุ่น)
+            for (let y = 44; y < 142; y += 16) {
+                for (let x = 0; x < PX_W; x += 16) {
+                    const alt = ((x / 16) + (y / 16)) % 2 === 0;
+                    px(x, y, 16, 16, alt ? '#fef9ee' : '#f5ebd6');
+                }
+            }
+            // ผนังด้านข้างห้องยา
+            px(0, 44, 10, 128, '#cbd5e1');
+            px(PX_W - 10, 44, 10, 128, '#cbd5e1');
+
+            // 3. พื้นทางเดินโรงพยาบาล (กระเบื้องมินต์ขาวเงาสวย)
+            for (let y = 172; y < PX_H; y += 18) {
+                for (let x = 0; x < PX_W; x += 18) {
+                    const alt = ((x / 18) + (y / 18)) % 2 === 0;
+                    px(x, y, 18, 18, alt ? '#e0f2fe' : '#f0f9ff');
+                }
+            }
+            // เส้นนำทางสีเขียวไปยังช่องรับยา
+            px(66, 198, 280, 4, '#6ee7b7');
+            px(342, 192, 6, 16, '#10b981');
+            // จุดยืนรอคิว 1-4
+            for (let i = 0; i < 4; i++) {
+                pxOutline(330 - i * 32, 180, 12, 8, '#fef9c3', '#a16207');
+                drawCrispText(String(i + 1), 336 - i * 32, 184, { size: 7.5, bold: true, color: '#854d0e' });
+            }
+
+            // 4. เฟอร์นิเจอร์ด้านในห้องยา
+            drawFridge();
+            drawShelf(78, 46, 'ชั้นยา A (เม็ด/แผง)', ['#f59e0b', '#38bdf8', '#f8fafc', '#10b981', '#fb7185']);
+            drawShelf(178, 46, 'ชั้นยา B (น้ำ/IV)', ['#3b82f6', '#a855f7', '#ffffff', '#22c55e', '#facc15']);
+            drawShelf(284, 46, 'HIGH ALERT / C', ['#ef4444', '#f97316', '#fde047', '#ffffff'], true);
+            drawPrepackStation();
+            drawPlant(68, 86);
+
+            // ป้ายบอร์ดสรุป KPI จริงบนกำแพง
+            pxOutline(14, 125, 48, 22, '#064e3b', '#022c22');
+            const doneCount = wards.filter(w => Boolean(state.wardData[w])).length;
+            drawCrispText(`KPI ${doneCount}/12`, 38, 136, { size: 8.5, bold: true, color: '#fef08a' });
+
+            // 5. ลิฟต์หอผู้ป่วย & ถังขยะแยกประเภท + ตู้น้ำดื่ม + ม้านั่งรอ
+            drawElevator();
+            // ถังขยะแยกสี (ฟ้า เหลือง เขียว)
+            pxOutline(68, 166, 9, 12, '#3b82f6', '#1e3a8a');
+            pxOutline(79, 166, 9, 12, '#facc15', '#854d0e');
+            pxOutline(90, 166, 9, 12, '#22c55e', '#14532d');
+
+            // 6. เรียงลำดับตัวละครตามแกน Y (Y-Sorting ให้เดินบัง/ผ่านหน้าเคาน์เตอร์สมจริง)
+            const backEnts = [
+                { ent: sim.tech1, role: 'tech1' },
+                { ent: sim.tech2, role: 'tech2' },
+                { ent: sim.pharmacist, role: 'phar' }
+            ].sort((a, b) => a.ent.y - b.ent.y);
+
+            backEnts.forEach(item => drawPixelChar(item.ent, item.role));
+
+            // 7. เคาน์เตอร์แบ่งกลาง
+            drawCounters();
+
+            // 8. พยาบาลหน้าเคาน์เตอร์ + คนเดินผ่านทางเดิน
+            const frontEnts = sim.nurses.map(n => ({ ent: n, role: 'nurse' }));
+            if (sim.passerby.active) frontEnts.push({ ent: sim.passerby, role: 'passerby' });
+            frontEnts.sort((a, b) => a.ent.y - b.ent.y);
+            frontEnts.forEach(item => drawPixelChar(item.ent, item.role));
+
+            // 9. เฟอร์นิเจอร์ฉากหน้าสุด (ม้านั่งรอ, ตู้น้ำดื่ม, ต้นไม้, รถเข็นยา)
+            pxOutline(118, 228, 72, 16, '#0f766e', '#042f2e');
+            px(120, 232, 68, 8, '#5eead4');
+            px(124, 244, 4, 8, '#334155');
+            px(180, 244, 4, 8, '#334155');
+
+            // ตู้น้ำดื่มพร้อมฟองอากาศ
+            pxOutline(204, 222, 14, 26, '#e2e8f0', '#334155');
+            pxOutline(206, 210, 10, 13, '#38bdf8', '#0284c7');
+            const bubY = 220 - Math.floor((sim.clock * 8) % 8);
+            px(210, bubY, 2, 2, '#ffffff');
+
+            // ต้นไม้มุมขวา + รถเข็นเวชภัณฑ์
+            drawPlant(452, 238);
+            pxOutline(408, 228, 28, 16, '#cbd5e1', '#334155');
+            px(412, 231, 20, 5, '#0ea5e9');
+            px(412, 244, 4, 4, '#0f172a');
+            px(428, 244, 4, 4, '#0f172a');
+
+            // 10. อนุภาค Sparkles & ไอเย็นตู้ยาเย็น
+            sim.particles.forEach(p => {
+                hCtx.save();
+                hCtx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                px(p.x, p.y, p.size, p.size, p.color);
+                hCtx.restore();
+            });
+
+            // 11. ป้ายชื่อบทบาทเล็กๆ ใต้จุดหลัก
+            drawCrispText('เภสัชกรเช็คยา', 252, 178, { size: 8.5, bold: true, color: '#064e3b', stroke: '#ffffff' });
+
+            // แสงโทนกลางคืนนุ่มนวลถ้าเป็นเวลากลางคืน
+            if (sky.night) {
+                hCtx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+                hCtx.fillRect(0, 0, PX_W * S, PX_H * S);
+            }
+        }
+
+        function hospitalLoop(ts) {
+            if (!sim.running) return;
+            if (!sim.lastTs) sim.lastTs = ts;
+            const dt = (ts - sim.lastTs) / 1000;
+            sim.lastTs = ts;
+
+            updateHospitalSim(dt);
+            drawHospitalFrame();
+            sim.rafId = requestAnimationFrame(hospitalLoop);
+        }
+
+        function startHospitalSim() {
+            if (sim.running) return;
+            sim.running = true;
+            sim.lastTs = 0;
+            if (sim.logs.length === 0) {
+                addHospitalLog('🏥 เปิดห้องจ่ายยาผู้ป่วยใน (IPD) เริ่มทำงาน!');
+            }
+            sim.rafId = requestAnimationFrame(hospitalLoop);
+        }
+
+        function stopHospitalSim() {
+            sim.running = false;
+            if (sim.rafId) cancelAnimationFrame(sim.rafId);
+            sim.rafId = null;
+        }
+
+        // แตะตัวละคร/ตู้เย็นบน Canvas เพื่อดูรายละเอียด
+        if (hCanvas) {
+            hCanvas.addEventListener('click', (e) => {
+                const rect = hCanvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * PX_W;
+                const y = ((e.clientY - rect.top) / rect.height) * PX_H;
+
+                if (x >= 14 && x <= 62 && y >= 44 && y <= 122) {
+                    setBubble(sim.tech1, `ตู้เย็นยาเย็น: ${sim.fridgeTemp} ปกติ!`, 'cold', 2.8);
+                    spawnParticles(38, 86, '#bae6fd', 6, -15);
+                    return;
+                }
+                if (Math.hypot(x - sim.pharmacist.x, y - (sim.pharmacist.y - 16)) < 24) {
+                    const pName = state.pharmacist ? state.pharmacist.split(' ')[0] : 'เภสัชกรเช็คยา';
+                    setBubble(sim.pharmacist, `${pName}: เช็คยาให้ถูกต้อง 100%!`, 'ok', 2.8);
+                    return;
+                }
+                if (Math.hypot(x - sim.tech1.x, y - (sim.tech1.y - 16)) < 22) {
+                    setBubble(sim.tech1, 'คนจัดยา 1: หยิบยาแล้วยกไปให้ภก.เช็คครับ!', 'alert', 2.8);
+                    return;
+                }
+                if (Math.hypot(x - sim.tech2.x, y - (sim.tech2.y - 16)) < 22) {
+                    setBubble(sim.tech2, 'คนจัดยา 2: นับเม็ดยาและเติมสต็อกครับ!', 'normal', 2.8);
+                    return;
+                }
+                const hitNurse = sim.nurses.find(n => Math.hypot(x - n.x, y - (n.y - 18)) < 22);
+                if (hitNurse) {
+                    setBubble(hitNurse, `พยาบาล ${hitNurse.short}${hitNurse.isCold ? ' (พกกระเป๋าเย็น!)' : ''}`, hitNurse.isCold ? 'cold' : 'call', 2.8);
+                }
+            });
+        }
+
+        /* =========================================================
+           10. Event Listeners & Init
+        ========================================================= */
+        function initApp() {
+            const dateStr = new Date().toLocaleDateString('th-TH', {
+                year: 'numeric', month: 'long', day: 'numeric', era: 'short'
+            }).replace('พ.ศ.', 'พ.ศ. ');
+            elDate.textContent = dateStr;
+
+            pharmacists.forEach(name => {
+                elSelect.add(new Option(name, name));
+                dashSelectPhar.add(new Option(name, name));
+            });
+
+            const saved = localStorage.getItem('shiftState');
+            if (saved) {
+                try {
+                    state = JSON.parse(saved);
+                } catch (e) {
+                    localStorage.removeItem('shiftState');
+                }
+                if (!state.wardData) state.wardData = {};
+                if (!state.coldMeds) state.coldMeds = {};
+                if (!state.calledWards) state.calledWards = {};
+
+                if (isShiftActive()) {
+                    if (!checkCrossDayAndAutoSave()) {
+                        renderWorkUI();
+                        setupMidnightTimer();
+                    }
+                }
+            }
+
+            // Workflow Tabs (รวมแท็บห้องยา)
+            document.querySelectorAll('#workflowTabs .px-tab').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    activeWorkTab = btn.dataset.tab;
+                    document.querySelectorAll('#workflowTabs .px-tab').forEach(b => {
+                        const isActive = b === btn;
+                        b.classList.toggle('active', isActive);
+                        b.setAttribute('aria-selected', String(isActive));
+                    });
+                    renderWards(true);
+                });
+            });
+
+            sortModeBtn.addEventListener('click', () => {
+                sortMode = (sortMode === 'priority') ? 'default' : 'priority';
+                sortModeBtn.textContent = sortMode === 'priority' ? '⇅ คิวโทรอยู่บนสุด' : '⇅ เรียงตามลำดับ Ward';
+                sortModeBtn.classList.toggle('sort-default', sortMode === 'default');
+                renderWards(true);
+            });
+
+            // ปุ่มเปิดดูห้องยาจากหน้าแรก (ก่อนเลือกชื่อเข้าเวร)
+            document.getElementById('previewHospitalBtn').addEventListener('click', () => {
+                document.getElementById('setupSection').classList.add('hidden');
+                document.getElementById('hospitalPreviewSection').classList.remove('hidden');
+                hospitalPreviewHost.appendChild(hospitalScenePanel);
+                hospitalScenePanel.classList.remove('hidden');
+                startHospitalSim();
+            });
+            document.getElementById('closeHospitalPreviewBtn').addEventListener('click', () => {
+                document.getElementById('hospitalPreviewSection').classList.add('hidden');
+                document.getElementById('setupSection').classList.remove('hidden');
+                hospitalScenePanel.classList.add('hidden');
+                stopHospitalSim();
+            });
+
+            // ปุ่มควบคุมในห้องยา Pixel Art
+            document.getElementById('btnSimSpeed').addEventListener('click', (e) => {
+                sim.speed = sim.speed === 1 ? 2 : 1;
+                e.currentTarget.textContent = `⏩ ความเร็ว ${sim.speed}x`;
+                e.currentTarget.classList.toggle('is-on', sim.speed === 2);
+            });
+            const timeModes = [
+                { id: 'auto', label: '🌤️ แสง: Auto' },
+                { id: 'morning', label: '🌅 แสง: เช้า' },
+                { id: 'day', label: '☀️ แสง: กลางวัน' },
+                { id: 'evening', label: '🌇 แสง: เย็น' },
+                { id: 'night', label: '🌙 แสง: กลางคืน' }
+            ];
+            let tmIdx = 0;
+            document.getElementById('btnSimTime').addEventListener('click', (e) => {
+                tmIdx = (tmIdx + 1) % timeModes.length;
+                sim.timeMode = timeModes[tmIdx].id;
+                e.currentTarget.textContent = timeModes[tmIdx].label;
+            });
+            document.getElementById('btnSimDemo').addEventListener('click', (e) => {
+                sim.demoNurseOn = !sim.demoNurseOn;
+                e.currentTarget.textContent = sim.demoNurseOn ? '👩‍⚕️ Demo พยาบาล: เปิด' : '👩‍⚕️ Demo พยาบาล: ปิด';
+                e.currentTarget.classList.toggle('is-on', sim.demoNurseOn);
+                if (sim.demoNurseOn && sim.nurses.length === 0) sim.demoQueueTimer = 0.6;
+            });
+            document.getElementById('btnSimSound').addEventListener('click', (e) => {
+                sim.soundOn = !sim.soundOn;
+                e.currentTarget.textContent = sim.soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+                e.currentTarget.classList.toggle('is-on', sim.soundOn);
+                if (sim.soundOn) playChime('ding');
+            });
+
+            // เริ่มเวร
+            btnStart.addEventListener('click', async () => {
+                if (!elSelect.value) {
+                    await showAlert("กรุณาเลือกชื่อเภสัชกรก่อนเริ่มงานครับ", "ยังไม่เลือกชื่อ");
+                    return;
+                }
+                state.pharmacist = elSelect.value;
+                state.startTime = new Date().toISOString();
+                state.endTime = null;
+                state.wardData = {};
+                state.coldMeds = {};
+                state.calledWards = {};
+                activeWorkTab = 'all';
+                sortMode = 'priority';
+                document.querySelectorAll('#workflowTabs .px-tab').forEach(b => {
+                    const isAll = b.dataset.tab === 'all';
+                    b.classList.toggle('active', isAll);
+                    b.setAttribute('aria-selected', String(isAll));
+                });
+                saveState();
+                renderWorkUI();
+                setupMidnightTimer();
+            });
+
+            // จบเวรและบันทึกลง Google Sheets
+            btnEnd.addEventListener('click', async () => {
+                if (isFinalizing) return;
+
+                const pendingWards = wards.filter(w => !state.wardData[w]);
+                let confirmMsg = `🎉 รับยาครบทั้ง ${wards.length} Ward แล้ว!\nยืนยันจบเวรและบันทึกข้อมูล?`;
+                if (pendingWards.length > 0) {
+                    confirmMsg = `⚠️ ยังมี ${pendingWards.length} Ward ที่ยังไม่ได้รับยา:\n• ${pendingWards.join('\n• ')}\n\nยืนยันจบเวรและบันทึกข้อมูลเลยหรือไม่?`;
+                }
+
+                const ok = await showConfirm(confirmMsg, pendingWards.length > 0 ? "ยังรับยาไม่ครบ" : "ยืนยันจบการทำงาน");
+                if (!ok) return;
+
+                isFinalizing = true;
+                state.endTime = new Date().toISOString();
+                saveState();
+                if (midnightTimer) clearTimeout(midnightTimer);
+
+                const syncStatus = document.getElementById('syncStatus');
+                syncStatus.textContent = "⏳ กำลังบันทึกข้อมูล...";
+                btnEnd.disabled = true;
+
+                const payload = {
+                    date: new Date(state.startTime).toLocaleDateString('th-TH'),
+                    pharmacist: state.pharmacist,
+                    startTime: formatTimeObj(new Date(state.startTime)),
+                    endTime: formatTimeObj(new Date(state.endTime)),
+                    wardData: JSON.stringify(state.wardData),
+                    callData: JSON.stringify(buildCallDataPayload())
+                };
+
+                try {
+                    await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+                        method: 'POST', mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    syncStatus.textContent = "✅ บันทึกสำเร็จ!";
+                    setTimeout(() => {
+                        localStorage.removeItem('shiftState');
+                        location.reload();
+                    }, 1700);
+                } catch (error) {
+                    isFinalizing = false;
+                    btnEnd.disabled = false;
+                    state.endTime = null;
+                    saveState();
+                    syncStatus.textContent = "❌ บันทึกไม่สำเร็จ โปรดลองใหม่";
+                }
+            });
+
+            // Admin Dashboard Events
+            document.getElementById('showLoginBtn').addEventListener('click', () => {
+                document.getElementById('setupSection').classList.add('hidden');
+                document.getElementById('loginSection').classList.remove('hidden');
+            });
+            document.getElementById('cancelLoginBtn').addEventListener('click', () => {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('setupSection').classList.remove('hidden');
+            });
+            document.getElementById('closeDashBtn').addEventListener('click', () => {
+                document.getElementById('dashboardSection').classList.add('hidden');
+                document.getElementById('setupSection').classList.remove('hidden');
+            });
+
+            const btnTabOverview = document.getElementById('tabOverview');
+            const btnTabDaily = document.getElementById('tabDaily');
+            const tabOverviewContent = document.getElementById('overviewTabContent');
+            const tabDailyContent = document.getElementById('dailyTabContent');
+
+            btnTabOverview.addEventListener('click', () => {
+                btnTabOverview.classList.add('active-tab');
+                btnTabDaily.classList.remove('active-tab');
+                tabOverviewContent.classList.remove('hidden');
+                tabDailyContent.classList.add('hidden');
+            });
+            btnTabDaily.addEventListener('click', () => {
+                btnTabDaily.classList.add('active-tab');
+                btnTabOverview.classList.remove('active-tab');
+                tabDailyContent.classList.remove('hidden');
+                tabOverviewContent.classList.add('hidden');
+                populateDailySelect();
+            });
+
+            document.getElementById('loginBtn').addEventListener('click', async () => {
+                const pass = document.getElementById('adminPass').value;
+                if (!pass) {
+                    await showAlert("กรุณาใส่รหัสผ่าน Admin ครับ");
+                    return;
+                }
+
+                const status = document.getElementById('loginStatus');
+                status.textContent = "⏳ กำลังโหลดข้อมูลจากฐานข้อมูล...";
+
+                try {
+                    const response = await fetch(`${GOOGLE_SHEET_WEB_APP_URL}?password=${encodeURIComponent(pass)}`);
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        dashboardRawData = result.data;
+                        status.textContent = "";
+                        document.getElementById('loginSection').classList.add('hidden');
+                        document.getElementById('dashboardSection').classList.remove('hidden');
+                        calculateDashboardStats();
+                    } else {
+                        status.textContent = "❌ รหัสผ่านไม่ถูกต้อง";
+                    }
+                } catch (e) {
+                    status.textContent = "❌ เชื่อมต่อฐานข้อมูลล้มเหลว";
+                }
+            });
+
+            document.getElementById('dashFilterTime').addEventListener('change', calculateDashboardStats);
+            document.getElementById('dashFilterPharmacist').addEventListener('change', calculateDashboardStats);
+
+            document.getElementById('dailyDateSelect').addEventListener('change', (e) => {
+                const idx = e.target.value;
+                const infoDiv = document.getElementById('dailyShiftInfo');
+                const noDataMsg = document.getElementById('dailyNoDataMsg');
+
+                if (!idx) {
+                    infoDiv.classList.add('hidden');
+                    noDataMsg.classList.remove('hidden');
+                    return;
+                }
+
+                const row = dashboardRawData[idx];
+                document.getElementById('dailyPharName').textContent = row[1] || 'ไม่ระบุ';
+                const start = extractTime(row[2]) ? extractTime(row[2]).raw : '-';
+                const end = extractTime(row[3]) ? extractTime(row[3]).raw : '-';
+                document.getElementById('dailyShiftTime').textContent = `${start} - ${end}`;
+
+                const wardData = parseJsonSafe(row[4]);
+                const callData = parseJsonSafe(row[5]);
+                const respMap = getRowResponseMap(row);
+
+                const respVals = Object.values(respMap);
+                document.getElementById('dailyResponseSummary').textContent = respVals.length > 0
+                    ? `${Math.round(respVals.reduce((a, b) => a + b, 0) / respVals.length)} นาที (${respVals.length} Ward ที่โทรตาม)`
+                    : 'ยังไม่มีบันทึกเวลาโทร';
+
+                const dGrid = document.getElementById('dailyWardGrid');
+                dGrid.innerHTML = '';
+
+                wards.forEach(w => {
+                    const pickupTime = wardData[w];
+                    const callTime = callData[w];
+                    const respDiff = respMap[w];
+
+                    const card = document.createElement('div');
+                    card.className = 'ward-card readonly';
+                    if (pickupTime) card.classList.add('completed');
+
+                    const title = document.createElement('h3');
+                    title.textContent = w;
+
+                    const timeStr = document.createElement('div');
+                    timeStr.className = 'time-stamp';
+                    timeStr.textContent = pickupTime
+                        ? (String(pickupTime).trim() === '23:59' ? '🌙 23:59 (ปิดเวร)' : `✔️ ${pickupTime}`)
+                        : 'ไม่ได้รับยา';
+
+                    card.appendChild(title);
+                    card.appendChild(timeStr);
+
+                    if (callTime) {
+                        const callBadge = document.createElement('div');
+                        callBadge.className = 'daily-resp-badge';
+                        if (String(pickupTime || '').trim() === '23:59') {
+                            callBadge.classList.add('resp-miss');
+                            callBadge.textContent = `📞 โทร ${callTime} (ปิดเวร)`;
+                        } else if (respDiff !== undefined) {
+                            if (respDiff <= 15) callBadge.classList.add('resp-fast');
+                            callBadge.textContent = `📞 โทร ${callTime} → รอ ${respDiff} น.`;
+                        } else {
+                            callBadge.textContent = `📞 โทร ${callTime}`;
+                        }
+                        card.appendChild(callBadge);
+                    }
+
+                    const phone = document.createElement('div');
+                    phone.className = 'ward-phone';
+                    phone.textContent = `📞 ${wardPhones[w] || '-'}`;
+                    card.appendChild(phone);
+
+                    dGrid.appendChild(card);
+                });
+
+                infoDiv.classList.remove('hidden');
+                noDataMsg.classList.add('hidden');
+            });
+
+            // ตรวจสอบข้ามวัน + อัปเดตเวลารอทุก 30 วินาที
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    checkCrossDayAndAutoSave();
+                    if (isShiftActive()) {
+                        setupMidnightTimer();
+                        if (activeWorkTab !== 'hospital') renderWards(true);
+                    }
+                }
+            });
+            setInterval(() => {
+                if (!isShiftActive()) return;
+                if (!checkCrossDayAndAutoSave() && activeWorkTab !== 'hospital') {
+                    renderWards(true);
+                }
+            }, 30000);
+        }
+
+        // เริ่มทำงานเมื่อโหลดหน้าครบสมบูรณ์
+        window.onload = function () {
+            initApp();
+        };
+    </script>
 </body>
 </html>
