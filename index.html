@@ -2,84 +2,197 @@
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ระบบเช็คชื่อรับยาประจำวัน</title>
 
-    <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-    <meta name="theme-color" content="#0575E6">
+    <!-- รองรับไอคอนแอปบนเบราว์เซอร์ และอุปกรณ์มือถือ (iOS/Android) -->
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="ยาประจำวัน">
 
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
-    <div class="bg-decor" aria-hidden="true">
-        <div class="bg-shape shape-1"></div>
-        <div class="bg-shape shape-2"></div>
-    </div>
+    <div class="bg-shape shape-1"></div>
+    <div class="bg-shape shape-2"></div>
 
     <header class="glass-header">
-        <h1 id="currentDate">กำลังโหลดวันที่...</h1>
+        <div class="header-inner">
+            <svg class="px-icon-lg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="5" y="2" width="6" height="1" fill="#064e3b"/>
+                <rect x="4" y="3" width="8" height="5" fill="#ef4444"/>
+                <rect x="4" y="8" width="8" height="5" fill="#ffffff"/>
+                <rect x="3" y="3" width="1" height="10" fill="#064e3b"/>
+                <rect x="12" y="3" width="1" height="10" fill="#064e3b"/>
+                <rect x="5" y="13" width="6" height="1" fill="#064e3b"/>
+                <rect x="5" y="4" width="2" height="2" fill="#fca5a5"/>
+            </svg>
+            <h1 id="currentDate">กำลังโหลดวันที่...</h1>
+            <span id="autoSaveStatus" class="px-save-pill hidden">AUTO-SAVE ON</span>
+        </div>
     </header>
 
     <main>
+        <!-- หน้าเลือกเภสัชกรผู้ปฏิบัติงาน -->
         <section id="setupSection" class="glass-card text-center">
             <h2 class="title-text">เลือกเภสัชกรผู้ปฏิบัติงาน</h2>
             <select id="pharmacistSelect" class="glass-input">
                 <option value="">-- กรุณาเลือกชื่อ --</option>
             </select>
             <div class="btn-group">
-                <button id="startShiftBtn" class="glass-btn primary">เริ่มการทำงาน</button>
-                <button id="showLoginBtn" class="glass-btn outline">สถิติ (Admin)</button>
+                <button id="startShiftBtn" type="button" class="glass-btn primary">เริ่มการทำงาน</button>
+                <button id="showLoginBtn" type="button" class="glass-btn outline">สถิติ (Admin)</button>
             </div>
-            <button id="installAppBtn" class="glass-btn outline hidden mt-12" type="button">ติดตั้งแอป</button>
-            <p id="iosInstallHint" class="install-hint hidden">บน iPhone กดปุ่มแชร์ แล้วเลือก “เพิ่มไปยังหน้าจอโฮม” เพื่อลงแอปได้ครับ</p>
         </section>
 
+        <!-- หน้าปฏิบัติงานหลัก -->
         <section id="workSection" class="hidden">
-            <div class="glass-card action-bar">
-                <div class="action-bar-row">
-                    <button id="compactModeBtn" class="glass-btn outline" type="button">โหมดย่อ</button>
-                    <button id="endShiftBtn" class="glass-btn danger">จบการทำงานและบันทึก</button>
+            <!-- แถบ Pixel Art Quest Bar + ปุ่มจบงาน -->
+            <div class="glass-card quest-bar">
+                <div class="quest-info">
+                    <div class="quest-title-row">
+                        <span class="px-label">QUEST</span>
+                        <span class="quest-label-th">เช็คชื่อรับยาประจำวัน</span>
+                        <span id="questProgressText" class="px-counter">0/12</span>
+                    </div>
+                    <div id="questProgressBar" class="px-progress-blocks" aria-label="ความคืบหน้าการรับยา"></div>
                 </div>
+                <button id="endShiftBtn" type="button" class="glass-btn danger px-action-btn">จบการทำงานและบันทึก</button>
             </div>
-            <div class="glass-card">
-                <h2 class="title-text text-center">รายชื่อหอผู้ป่วยรับยา</h2>
-                <p id="compactHint" class="compact-hint hidden">แตะการ์ด = รับยาแล้ว · ❄️ = ยาเย็น · กดค้าง = โทรแล้ว</p>
+
+            <!-- แบนเนอร์แจ้งเตือนเมื่อรับยาครบทุก Ward -->
+            <div id="allDoneBanner" class="px-complete-banner hidden">
+                <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <rect x="3" y="2" width="10" height="2" fill="#facc15"/>
+                    <rect x="4" y="4" width="8" height="4" fill="#eab308"/>
+                    <rect x="6" y="8" width="4" height="3" fill="#ca8a04"/>
+                    <rect x="4" y="11" width="8" height="2" fill="#713f12"/>
+                    <rect x="2" y="3" width="2" height="3" fill="#fde047"/>
+                    <rect x="12" y="3" width="2" height="3" fill="#fde047"/>
+                </svg>
+                <span>MISSION CLEAR! รับยาครบทั้ง 12 Ward แล้ว — กดปุ่ม "จบการทำงานและบันทึก" ได้เลยครับ</span>
+            </div>
+
+            <div class="glass-card ward-panel">
+                <!-- แถบ Pixel Art Workflow Tabs -->
+                <div class="px-toolbar">
+                    <div id="workflowTabs" class="px-tabs" role="tablist" aria-label="ตัวกรองสถานะหอผู้ป่วย">
+                        <button type="button" class="px-tab active" data-tab="all" role="tab" aria-selected="true">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="2" y="2" width="5" height="5" fill="#064e3b"/>
+                                <rect x="9" y="2" width="5" height="5" fill="#10b981"/>
+                                <rect x="2" y="9" width="5" height="5" fill="#3b82f6"/>
+                                <rect x="9" y="9" width="5" height="5" fill="#ef4444"/>
+                            </svg>
+                            <span>ทั้งหมด</span>
+                            <span id="countAll" class="px-tab-count">12</span>
+                        </button>
+                        <button type="button" class="px-tab" data-tab="wait" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="4" y="2" width="8" height="2" fill="#92400e"/>
+                                <rect x="3" y="4" width="10" height="10" fill="#fef3c7"/>
+                                <rect x="2" y="4" width="1" height="10" fill="#78350f"/>
+                                <rect x="13" y="4" width="1" height="10" fill="#78350f"/>
+                                <rect x="3" y="14" width="10" height="1" fill="#78350f"/>
+                                <rect x="5" y="7" width="6" height="1" fill="#78350f"/>
+                                <rect x="5" y="10" width="4" height="1" fill="#78350f"/>
+                            </svg>
+                            <span>รอโทร</span>
+                            <span id="countWait" class="px-tab-count">12</span>
+                        </button>
+                        <button type="button" class="px-tab tab-called" data-tab="called" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="3" y="2" width="4" height="4" fill="#ef4444"/>
+                                <rect x="4" y="6" width="2" height="3" fill="#ef4444"/>
+                                <rect x="5" y="8" width="3" height="3" fill="#ef4444"/>
+                                <rect x="7" y="10" width="3" height="2" fill="#ef4444"/>
+                                <rect x="10" y="9" width="4" height="4" fill="#ef4444"/>
+                                <rect x="10" y="2" width="2" height="2" fill="#f59e0b"/>
+                                <rect x="12" y="4" width="2" height="2" fill="#f59e0b"/>
+                            </svg>
+                            <span>โทรแล้ว</span>
+                            <span id="countCalled" class="px-tab-count">0</span>
+                        </button>
+                        <button type="button" class="px-tab tab-cold" data-tab="cold" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="5" y="2" width="6" height="1" fill="#1e3a8a"/>
+                                <rect x="4" y="3" width="1" height="2" fill="#1e3a8a"/>
+                                <rect x="11" y="3" width="1" height="2" fill="#1e3a8a"/>
+                                <rect x="2" y="5" width="12" height="9" fill="#3b82f6"/>
+                                <rect x="2" y="5" width="12" height="2" fill="#93c5fd"/>
+                                <rect x="7" y="8" width="2" height="5" fill="#ffffff"/>
+                                <rect x="5" y="10" width="6" height="1" fill="#ffffff"/>
+                                <rect x="1" y="5" width="1" height="9" fill="#1e3a8a"/>
+                                <rect x="14" y="5" width="1" height="9" fill="#1e3a8a"/>
+                                <rect x="2" y="14" width="12" height="1" fill="#1e3a8a"/>
+                            </svg>
+                            <span>มียาเย็น</span>
+                            <span id="countCold" class="px-tab-count">0</span>
+                        </button>
+                        <button type="button" class="px-tab tab-done" data-tab="done" role="tab" aria-selected="false">
+                            <svg class="px-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                                <rect x="2" y="2" width="12" height="12" fill="#10b981"/>
+                                <rect x="2" y="1" width="12" height="1" fill="#064e3b"/>
+                                <rect x="2" y="14" width="12" height="1" fill="#064e3b"/>
+                                <rect x="1" y="2" width="1" height="12" fill="#064e3b"/>
+                                <rect x="14" y="2" width="1" height="12" fill="#064e3b"/>
+                                <rect x="4" y="8" width="2" height="2" fill="#ffffff"/>
+                                <rect x="6" y="10" width="2" height="2" fill="#ffffff"/>
+                                <rect x="8" y="8" width="2" height="2" fill="#ffffff"/>
+                                <rect x="10" y="6" width="2" height="2" fill="#ffffff"/>
+                            </svg>
+                            <span>รับยาแล้ว</span>
+                            <span id="countDone" class="px-tab-count">0</span>
+                        </button>
+                    </div>
+                    <button id="sortModeBtn" type="button" class="px-sort-btn" title="สลับวิธีเรียงลำดับการ์ด">
+                        ⇅ คิวโทรอยู่บนสุด
+                    </button>
+                </div>
+
+                <div class="px-flow-hint">
+                    <span>วิธีใช้:</span>
+                    <span class="hint-chip chip-cold">1. กด +ยาเย็น (ถ้ามี)</span>
+                    <span class="hint-arrow">▶</span>
+                    <span class="hint-chip chip-call">2. กดเบอร์โทร = เด้งขึ้นบนสุด</span>
+                    <span class="hint-arrow">▶</span>
+                    <span class="hint-chip chip-done">3. กดการ์ด = รับยาแล้ว</span>
+                </div>
+
                 <div id="wardGrid" class="ward-grid"></div>
             </div>
             <p id="syncStatus" class="status-text"></p>
         </section>
 
+        <!-- หน้าเข้าสู่ระบบ Admin -->
         <section id="loginSection" class="hidden glass-card text-center">
             <h2 class="title-text">เข้าสู่ระบบ Admin</h2>
             <input type="password" id="adminPass" class="glass-input text-center" placeholder="ใส่รหัสผ่าน">
             <div class="btn-group">
-                <button id="loginBtn" class="glass-btn primary">เข้าสู่ระบบ</button>
-                <button id="cancelLoginBtn" class="glass-btn outline">ยกเลิก</button>
+                <button id="loginBtn" type="button" class="glass-btn primary">เข้าสู่ระบบ</button>
+                <button id="cancelLoginBtn" type="button" class="glass-btn outline">ยกเลิก</button>
             </div>
             <p id="loginStatus" class="status-text"></p>
         </section>
 
+        <!-- หน้า Dashboard Analytics -->
         <section id="dashboardSection" class="hidden glass-card">
             <div class="header-dash">
                 <h2 class="title-text" style="margin:0;">📊 Dashboard Analytics</h2>
-                <button id="closeDashBtn" class="glass-btn danger small-btn">ปิด</button>
+                <button id="closeDashBtn" type="button" class="glass-btn danger small-btn">ปิด</button>
             </div>
 
             <div class="dash-tabs mb-20">
-                <button id="tabOverview" class="glass-btn active-tab">สถิติภาพรวม</button>
-                <button id="tabDaily" class="glass-btn outline">ดูข้อมูลรายวัน</button>
+                <button id="tabOverview" type="button" class="px-tab active-tab">สถิติภาพรวม</button>
+                <button id="tabDaily" type="button" class="px-tab">ดูข้อมูลรายวัน</button>
             </div>
-            
+
+            <!-- แท็บสถิติภาพรวม -->
             <div id="overviewTabContent">
                 <div class="filters">
                     <select id="dashFilterTime" class="glass-input">
@@ -100,7 +213,11 @@
                     </div>
                     <div class="stat-box glass-inner">
                         <p class="stat-label">เวลาปฏิบัติงานเฉลี่ย</p>
-                        <h3 id="statAvgDuration" class="stat-value">0 ชม.</h3>
+                        <h3 id="statAvgDuration" class="stat-value">-</h3>
+                    </div>
+                    <div class="stat-box glass-inner">
+                        <p class="stat-label">📞 Response Time เฉลี่ย</p>
+                        <h3 id="statAvgResponse" class="stat-value" style="color:#dc2626;">-</h3>
                     </div>
                 </div>
 
@@ -113,6 +230,10 @@
                         <h3 class="subtitle-text text-center">⏰ ช่วงเวลาที่ Ward มารับยาหนาแน่นที่สุด</h3>
                         <div class="chart-container"><canvas id="peakHourChart"></canvas></div>
                     </div>
+                    <div class="glass-inner mb-20">
+                        <h3 class="subtitle-text text-center">📞 Response Time เฉลี่ยหลังโทรตามจนรับยา (นาที)</h3>
+                        <div class="chart-container"><canvas id="responseTimeChart"></canvas></div>
+                    </div>
                 </div>
 
                 <div id="wardStatsSection">
@@ -124,6 +245,17 @@
                         <div class="glass-inner p-15">
                             <h4 style="color:#dc2626; margin-top:0;">🐢 5 อันดับ Ward มารับช้าสุด</h4>
                             <ol id="slowestWardsList" class="ranking-list"></ol>
+                        </div>
+                    </div>
+
+                    <div class="z-pattern-grid mt-20">
+                        <div class="glass-inner p-15">
+                            <h4 style="color:#0284c7; margin-top:0;">⚡ 5 อันดับรับไวสุดหลังโทรตาม</h4>
+                            <ol id="fastestResponseList" class="ranking-list"></ol>
+                        </div>
+                        <div class="glass-inner p-15">
+                            <h4 style="color:#b91c1c; margin-top:0;">📞 5 อันดับรอนานสุดหลังโทรตาม</h4>
+                            <ol id="slowestResponseList" class="ranking-list"></ol>
                         </div>
                     </div>
                 </div>
@@ -141,6 +273,7 @@
                 </div>
             </div>
 
+            <!-- แท็บดูข้อมูลรายวัน -->
             <div id="dailyTabContent" class="hidden">
                 <select id="dailyDateSelect" class="glass-input mb-20">
                     <option value="">-- กำลังโหลดข้อมูล... --</option>
@@ -148,30 +281,19 @@
 
                 <div id="dailyShiftInfo" class="glass-inner hidden">
                     <h3 id="dailyPharName" class="title-text text-center" style="margin-bottom: 5px;">-</h3>
-                    <p class="text-center" style="margin-top: 0;">เวลาเข้าเวร: <span id="dailyShiftTime" style="color:var(--primary-color); font-weight:bold;">-</span></p>
-                    
+                    <p class="text-center" style="margin-top: 0; margin-bottom: 4px;">เวลาเข้าเวร: <span id="dailyShiftTime" style="color:var(--primary-color); font-weight:bold;">-</span></p>
+                    <p class="text-center" style="margin-top: 0;">Response Time เฉลี่ย: <span id="dailyResponseSummary" style="color:#dc2626; font-weight:bold;">-</span></p>
+
                     <h4 class="text-center mt-20" style="color:var(--text-dark);">เวลาที่ Ward มารับยา</h4>
                     <div id="dailyWardGrid" class="ward-grid mt-20" style="gap:10px;"></div>
                 </div>
                 <p id="dailyNoDataMsg" class="text-center mt-20" style="color:var(--text-dark); font-weight:500;">👆 กรุณาเลือกเวรที่ต้องการดูข้อมูลจากด้านบน</p>
             </div>
-
         </section>
     </main>
 
+    <div id="pxToast" class="px-toast hidden" role="status" aria-live="polite"></div>
     <div id="pharmacistBadge" class="glass-badge hidden"><span id="badgeName"></span></div>
-
-    <div id="appModal" class="app-modal hidden" role="dialog" aria-modal="true" aria-labelledby="appModalTitle">
-        <div class="app-modal-backdrop" id="appModalBackdrop"></div>
-        <div class="app-modal-card" role="document">
-            <h3 id="appModalTitle">ยืนยัน</h3>
-            <div id="appModalBody" class="app-modal-body"></div>
-            <div class="app-modal-actions">
-                <button type="button" id="appModalCancel" class="glass-btn outline">ยกเลิก</button>
-                <button type="button" id="appModalOk" class="glass-btn primary">ยืนยัน</button>
-            </div>
-        </div>
-    </div>
     <script src="script.js"></script>
 </body>
 </html>
