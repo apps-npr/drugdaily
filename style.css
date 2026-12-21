@@ -1,258 +1,721 @@
-*, *::before, *::after { box-sizing: border-box; }
-
 :root {
     /* โทนสีเขียวสดใส สบายตา */
     --bg-grad-1: #00F260;
     --bg-grad-2: #0575E6;
     --glass-bg: rgba(255, 255, 255, 0.25);
-    --glass-border: rgba(255, 255, 255, 0.4);
+    --glass-border: rgba(255, 255, 255, 0.45);
     --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
-    
-    --text-dark: #064e3b; /* สีเขียวเข้มสำหรับอ่านง่าย */
+
+    --text-dark: #064e3b;
     --text-light: #ffffff;
     --primary-color: #10b981;
     --danger-color: #ef4444;
+    --cold-bg: #dbeafe;
+    --cold-border: #3b82f6;
+    --cold-text: #1e3a8a;
+    --px-ink: #0f3d2e;
+    --px-font: 'Press Start 2P', monospace;
 }
 
-html {
-    max-width: 100%;
-    overflow-x: hidden;
-    -webkit-text-size-adjust: 100%;
-    /* สีท้ายไล่สี กันพื้นขาวตอนดึงเกินขอบ (overscroll) และพื้นที่หลังจอ */
-    background-color: var(--bg-grad-2);
-    background-image: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
-    background-repeat: no-repeat;
-    background-size: 100% 100%;
-    min-height: 100%;
-    min-height: 100dvh;
-}
+* { box-sizing: border-box; }
 
 body {
     font-family: 'Kanit', sans-serif;
-    background: transparent;
+    background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+    background-attachment: fixed;
     color: var(--text-dark);
     margin: 0;
     padding: 0;
-    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(80px, env(safe-area-inset-bottom));
     min-height: 100vh;
-    min-height: 100dvh;
-    width: 100%;
-    max-width: 100%;
     position: relative;
     overflow-x: hidden;
-    overscroll-behavior-x: none;
 }
 
-/* เลเยอร์ไล่สีแบบ fixed คลุมทั้งจอ (100dvh) รวมตอนเลื่อน และคลิปวงกลมตกแต่งไม่ให้ดันหน้าเว็บ */
-.bg-decor {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    height: 100dvh;
-    min-height: 100dvh;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: -1;
-    background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
-}
+/* วงกลมตกแต่งพื้นหลัง */
 .bg-shape {
-    position: absolute; border-radius: 50%; filter: blur(60px);
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(60px);
+    z-index: -1;
     pointer-events: none;
 }
 .shape-1 {
-    width: 300px; height: 300px; background: rgba(255,255,255,0.4);
-    top: -50px; left: -50px;
+    width: 300px;
+    height: 300px;
+    background: rgba(255, 255, 255, 0.4);
+    top: -50px;
+    left: -50px;
 }
 .shape-2 {
-    width: 400px; height: 400px; background: rgba(5, 117, 230, 0.3);
-    bottom: 10%; right: -100px;
+    width: 400px;
+    height: 400px;
+    background: rgba(5, 117, 230, 0.3);
+    bottom: 10%;
+    right: -100px;
 }
 
 /* Utilities */
 .text-center { text-align: center; }
 .mt-20 { margin-top: 20px; }
-.mt-12 { margin-top: 12px; }
 .mb-20 { margin-bottom: 20px; }
 .p-15 { padding: 15px; }
 .hidden { display: none !important; }
-.title-text { font-weight: 600; font-size: 1.25rem; margin-bottom: 16px; color: var(--text-dark); }
+.title-text { font-weight: 600; font-size: 1.4rem; margin-bottom: 20px; color: var(--text-dark); }
 .subtitle-text { font-weight: 500; font-size: 1.2rem; margin-bottom: 10px; color: var(--text-dark); }
-.status-text { text-align: center; font-weight: bold; margin-top: 15px; color: white; text-shadow: 0 1px 2px rgba(0,0,0,0.2); word-break: break-word; }
-
-/* Glassmorphism Classes */
-.glass-header {
-    background: rgba(255, 255, 255, 0.15);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--glass-border);
-    padding: 16px 12px;
-    padding-top: calc(16px + env(safe-area-inset-top, 0px));
-    text-align: center; color: white;
-    margin-bottom: 16px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+.status-text {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 15px;
+    color: white;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
-.glass-header h1 { margin: 0; font-size: 1.25rem; font-weight: 500; overflow-wrap: anywhere; }
 
-main {
-    padding: 0 12px;
-    max-width: 1200px;
+/* Pixel Icons */
+.px-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+    display: inline-block;
+    vertical-align: middle;
+}
+.px-icon-lg {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+}
+.px-icon-sm {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+    vertical-align: middle;
+}
+
+/* Header */
+.glass-header {
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-bottom: 3px solid rgba(255, 255, 255, 0.55);
+    padding: 14px 16px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    text-align: center;
+    color: white;
+    margin-bottom: 18px;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.header-inner {
+    max-width: 1280px;
     margin: auto;
-    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.glass-header h1 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+
+.px-save-pill {
+    font-family: var(--px-font);
+    font-size: 0.55rem;
+    background: #fefce8;
+    color: #064e3b;
+    border: 2px solid var(--px-ink);
+    box-shadow: 2px 2px 0 var(--px-ink);
+    padding: 4px 8px;
+    text-shadow: none;
+    letter-spacing: 0.5px;
+}
+
+/* ขยายกว้างให้ลงตัว 6 การ์ดต่อแถวบนจอคอม */
+main {
+    padding: 0 14px;
+    max-width: 1280px;
+    margin: auto;
 }
 
 .glass-card {
     background: var(--glass-bg);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--glass-border);
-    border-radius: 24px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 2px solid var(--glass-border);
+    border-radius: 18px;
     box-shadow: var(--glass-shadow);
-    padding: 16px;
-    margin-bottom: 16px;
-    max-width: 100%;
+    padding: 20px;
+    margin-bottom: 18px;
+}
+
+.ward-panel {
+    padding: 18px;
 }
 
 .glass-inner {
     background: rgba(255, 255, 255, 0.4);
-    border-radius: 16px;
-    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
     padding: 15px;
-    max-width: 100%;
 }
 
 .glass-input {
-    width: 100%; padding: 16px;
-    background: rgba(255, 255, 255, 0.6);
-    border: 2px solid transparent;
-    border-radius: 16px;
+    width: 100%;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 2px solid rgba(6, 78, 59, 0.25);
+    border-radius: 12px;
     color: var(--text-dark);
-    font-family: 'Kanit', sans-serif; font-size: 1.1rem;
-    margin-bottom: 20px;
-    transition: 0.3s;
-    max-width: 100%;
+    font-family: 'Kanit', sans-serif;
+    font-size: 1.05rem;
+    margin-bottom: 16px;
+    transition: 0.2s;
 }
-.glass-input:focus { border-color: white; outline: none; background: rgba(255, 255, 255, 0.8); }
+.glass-input:focus {
+    border-color: white;
+    outline: none;
+    background: rgba(255, 255, 255, 0.88);
+}
 
 /* Buttons */
-.btn-group { display: flex; flex-direction: column; gap: 12px; }
+.btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 480px;
+    margin: auto;
+}
 
 .glass-btn {
-    padding: 16px; font-size: 1.1rem; font-family: 'Kanit', sans-serif; font-weight: 600;
-    border: none; border-radius: 50px; 
-    cursor: pointer; transition: all 0.3s ease;
+    padding: 14px 20px;
+    font-size: 1.05rem;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 600;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.12s ease;
     width: 100%;
-    max-width: 100%;
 }
-.glass-btn.primary { background: white; color: var(--primary-color); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-.glass-btn.primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
-.glass-btn.danger { background: var(--danger-color); color: white; }
-.glass-btn.outline { background: transparent; border: 2px solid white; color: white; }
-.glass-btn.active-toggle { background: #ecfdf5 !important; color: var(--primary-color) !important; border-color: #10b981 !important; }
-
-/* ปุ่มโหมดย่ออยู่ในแผ่นการ์ดใส ต้องมีพื้นขาวเพื่อให้อ่านตัวหนังสือได้ */
-#compactModeBtn.glass-btn.outline {
-    background: #ffffff;
+.glass-btn.primary {
+    background: white;
     color: var(--primary-color);
-    border: 2px solid #ffffff;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    border-color: var(--px-ink);
+    box-shadow: 3px 3px 0 rgba(6, 78, 59, 0.35);
+}
+.glass-btn.primary:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 rgba(6, 78, 59, 0.45);
+}
+.glass-btn.primary:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 rgba(6, 78, 59, 0.35);
+}
+.glass-btn.danger {
+    background: var(--danger-color);
+    color: white;
+    border-color: #7f1d1d;
+    box-shadow: 3px 3px 0 #7f1d1d;
+}
+.glass-btn.danger:hover { filter: brightness(1.06); }
+.glass-btn.danger:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #7f1d1d;
+}
+.glass-btn.outline {
+    background: rgba(255, 255, 255, 0.15);
+    border: 2px solid white;
+    color: white;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.15);
 }
 .small-btn { padding: 8px 20px; width: auto; font-size: 1rem; }
 
-.action-bar { padding: 14px; }
-.action-bar-row { display: flex; flex-direction: column; gap: 10px; }
-.install-hint {
-    margin: 14px 0 0 0;
-    font-size: 0.9rem;
+/* -------------------------------------
+   Pixel Art Quest Progress Bar
+-------------------------------------- */
+.quest-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 14px 18px;
+    background: rgba(255, 255, 255, 0.35);
+    border: 3px solid var(--px-ink);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 rgba(6, 78, 59, 0.3);
+}
+.quest-info { flex: 1; min-width: 0; }
+.quest-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.px-label {
+    font-family: var(--px-font);
+    font-size: 0.62rem;
+    background: #064e3b;
+    color: #fef08a;
+    padding: 4px 7px;
+    border: 2px solid #022c22;
+    letter-spacing: 0.5px;
+}
+.quest-label-th {
+    font-weight: 600;
+    font-size: 1rem;
+    color: var(--text-dark);
+}
+.px-counter {
+    font-family: var(--px-font);
+    font-size: 0.72rem;
+    color: #064e3b;
+    background: rgba(255, 255, 255, 0.8);
+    padding: 4px 8px;
+    border: 2px solid var(--px-ink);
+    margin-left: auto;
+}
+.px-progress-blocks {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 4px;
+    background: #e2e8f0;
+    border: 3px solid var(--px-ink);
+    padding: 4px;
+}
+.px-block {
+    height: 14px;
+    background: rgba(255, 255, 255, 0.65);
+    border: 1px solid rgba(6, 78, 59, 0.25);
+    transition: background 0.2s;
+}
+.px-block.filled {
+    background: #10b981;
+    border-color: #065f46;
+    box-shadow: inset 0 2px 0 #6ee7b7;
+}
+.px-block.called {
+    background: #fca5a5;
+    border-color: #dc2626;
+}
+
+.px-action-btn {
+    border-radius: 6px;
+    white-space: nowrap;
+}
+.px-action-btn.ready-complete {
+    background: #10b981 !important;
+    border-color: #064e3b !important;
+    box-shadow: 3px 3px 0 #064e3b !important;
+    animation: pulseReady 1.2s infinite;
+}
+@keyframes pulseReady {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.14); }
+}
+
+.px-complete-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: #fef9c3;
+    color: #713f12;
+    border: 3px solid #a16207;
+    box-shadow: 4px 4px 0 rgba(113, 63, 18, 0.35);
+    padding: 12px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    text-align: center;
+}
+
+/* -------------------------------------
+   Pixel Art Workflow Tabs & Toolbar
+-------------------------------------- */
+.px-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.px-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.px-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--px-ink);
+    border: 3px solid var(--px-ink);
+    border-radius: 4px;
+    box-shadow: 3px 3px 0 var(--px-ink);
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+    user-select: none;
+}
+.px-tab:hover {
+    background: rgba(255, 255, 255, 0.95);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--px-ink);
+}
+.px-tab:active {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--px-ink);
+}
+.px-tab.active, .px-tab.active-tab {
+    background: #fef08a;
+    color: #064e3b;
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--px-ink);
+}
+.px-tab.tab-called.active {
+    background: #fee2e2;
+    border-color: #991b1b;
+    box-shadow: 2px 2px 0 #991b1b;
+    color: #991b1b;
+}
+.px-tab.tab-cold.active {
+    background: #dbeafe;
+    border-color: #1e3a8a;
+    box-shadow: 2px 2px 0 #1e3a8a;
+    color: #1e3a8a;
+}
+.px-tab.tab-done.active {
+    background: #d1fae5;
+    border-color: #065f46;
+    box-shadow: 2px 2px 0 #065f46;
+    color: #065f46;
+}
+
+.px-tab-count {
+    font-family: var(--px-font);
+    font-size: 0.58rem;
+    background: rgba(6, 78, 59, 0.12);
+    color: inherit;
+    padding: 3px 5px;
+    border: 2px solid currentColor;
+    line-height: 1;
+}
+
+.px-sort-btn {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.85);
+    color: var(--px-ink);
+    border: 2px solid var(--px-ink);
+    box-shadow: 2px 2px 0 var(--px-ink);
+    border-radius: 4px;
+    padding: 7px 12px;
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.px-sort-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--px-ink);
+}
+.px-sort-btn.sort-default {
+    background: #f1f5f9;
+}
+
+.px-flow-hint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
     font-weight: 500;
     color: var(--text-dark);
-    line-height: 1.4;
+    margin-bottom: 14px;
+    background: rgba(255, 255, 255, 0.3);
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px dashed rgba(6, 78, 59, 0.3);
+}
+.hint-chip {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    border: 1px solid transparent;
+}
+.chip-cold { background: #dbeafe; color: #1e3a8a; border-color: #93c5fd; }
+.chip-call { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.chip-done { background: #d1fae5; color: #065f46; border-color: #6ee7b7; }
+.hint-arrow { opacity: 0.55; font-size: 0.7rem; }
+
+/* -------------------------------------
+   Ward Grid (Responsive: 2 -> 3 -> 4 -> 6 คอลัมน์)
+-------------------------------------- */
+.ward-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
 }
 
-/* Ward Grid — 2 equal columns on phones, no min-width that overflows */
-.ward-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.px-empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 16px;
+    background: rgba(255, 255, 255, 0.38);
+    border: 2px dashed rgba(6, 78, 59, 0.35);
+    border-radius: 10px;
+    color: var(--text-dark);
+    font-weight: 500;
+    font-size: 1rem;
+}
 
 .ward-card {
-    background: rgba(255, 255, 255, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    border-radius: 20px;
-    padding: 16px 8px;
+    background: rgba(255, 255, 255, 0.48);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-radius: 10px;
+    box-shadow: 0 4px 0 rgba(6, 78, 59, 0.14);
+    padding: 14px 8px 12px;
     text-align: center;
-    cursor: pointer; transition: transform 0.28s ease, box-shadow 0.2s, background 0.2s, border-color 0.2s; user-select: none;
-    min-width: 0;
-    max-width: 100%;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.18s ease, box-shadow 0.18s ease;
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     position: relative;
+    min-width: 0;
 }
-.ward-card:active { transform: scale(0.95); }
+.ward-card:active { transform: scale(0.97); }
 
-.ward-card h3 { 
-    margin: 0 0 10px 0; 
-    font-size: 1.15rem; 
-    font-weight: 700; 
+.ward-top-badge {
+    min-height: 20px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.px-mini-badge {
+    font-family: 'Kanit', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 3px;
+    border: 1px solid currentColor;
+    line-height: 1.3;
+}
+.badge-top-called {
+    background: #ef4444;
+    color: white;
+    border-color: #7f1d1d;
+}
+.badge-top-cold {
+    background: #3b82f6;
+    color: white;
+    border-color: #1e3a8a;
+}
+
+.ward-card h3 {
+    margin: 0 0 8px 0;
+    font-size: 1.15rem;
+    font-weight: 700;
     color: var(--text-dark);
     line-height: 1.25;
-    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
-.ward-card .time-stamp { 
-    font-size: 0.95rem; 
-    color: #047857; 
-    background: rgba(255,255,255,0.5);
-    border-radius: 10px;
-    padding: 4px 4px;
-    overflow-wrap: anywhere;
+.ward-card .time-stamp {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #047857;
+    background: rgba(255, 255, 255, 0.62);
+    border-radius: 6px;
+    padding: 3px 4px;
+    margin-bottom: 6px;
 }
 
-/* Dashboard UI */
-.header-dash { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 15px; margin-bottom: 15px; gap: 10px; }
-.header-dash .title-text { min-width: 0; }
+/* -------------------------------------
+   ปุ่มยาเย็น (โทนสีฟ้า — อยู่กับที่ ไม่เด้งขึ้นบนสุด)
+-------------------------------------- */
+.cold-btn {
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border: 1px dashed rgba(6, 78, 59, 0.45);
+    background: rgba(255, 255, 255, 0.2);
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-family: 'Kanit', sans-serif;
+    font-weight: 500;
+    color: var(--text-dark);
+    opacity: 0.78;
+    transition: all 0.15s;
+    width: 92%;
+    margin-left: auto;
+    margin-right: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+.cold-btn:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.ward-card.has-cold-med {
+    background: var(--cold-bg) !important;
+    border: 2px solid var(--cold-border) !important;
+    box-shadow: 0 4px 0 rgba(37, 99, 235, 0.35) !important;
+}
+.ward-card.has-cold-med h3 { color: var(--cold-text) !important; }
+.ward-card.has-cold-med .time-stamp {
+    background: rgba(255, 255, 255, 0.85) !important;
+    color: var(--cold-text) !important;
+    font-weight: 600;
+}
+.ward-card.has-cold-med .cold-btn {
+    background: #2563eb;
+    border: 2px solid #1e3a8a;
+    color: white;
+    opacity: 1;
+    font-weight: 600;
+}
+
+/* -------------------------------------
+   ปุ่มเบอร์โทรศัพท์ & สถานะ "โทรแจ้งแล้ว" (กรอบแดง + ขึ้นบนสุด)
+-------------------------------------- */
+.ward-phone {
+    font-size: 0.9rem;
+    color: var(--text-dark);
+    margin: 2px auto 0;
+    font-weight: 600;
+    font-family: 'Kanit', sans-serif;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.45);
+    border: 2px solid rgba(6, 78, 59, 0.18);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s;
+    max-width: 100%;
+}
+.ward-phone:hover {
+    background: rgba(255, 255, 255, 0.85);
+    transform: translateY(-1px);
+}
+.ward-phone:active {
+    transform: scale(0.96);
+}
+
+.ward-card.has-cold-med .ward-phone {
+    color: var(--cold-text);
+    border-color: rgba(30, 58, 138, 0.28);
+}
+
+.ward-card.called-ward {
+    border: 3px solid #ef4444 !important;
+    box-shadow: 0 0 0 2px #fee2e2, 4px 4px 0 rgba(220, 38, 38, 0.45) !important;
+}
+.ward-card.called-ward .ward-phone {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #ef4444;
+}
+.ward-card.called-ward .time-stamp {
+    background: #fef2f2;
+    color: #b91c1c;
+    font-weight: 600;
+}
+
+/* ถ้าโทรแล้ว AND มียาเย็น -> คงพื้นหลังฟ้า + กรอบแดงชัดเจน */
+.ward-card.has-cold-med.called-ward .time-stamp {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #1e3a8a !important;
+}
+
+/* -------------------------------------
+   สถานะ "รับยาแล้ว" (ทับสีฟ้าและกรอบแดงให้เป็นสีเขียว-ขาว)
+-------------------------------------- */
+.ward-card.completed {
+    background: #f0fdf4 !important;
+    border: 2px solid #10b981 !important;
+    box-shadow: 0 4px 0 rgba(16, 185, 129, 0.25) !important;
+}
+.ward-card.completed h3 { color: #059669 !important; }
+.ward-card.completed .time-stamp {
+    background: #d1fae5 !important;
+    color: #065f46 !important;
+    font-weight: 600 !important;
+}
+.ward-card.completed .cold-btn {
+    display: none !important;
+}
+.ward-card.completed .ward-phone {
+    pointer-events: none;
+    opacity: 0.55;
+    background: transparent;
+    border-color: rgba(6, 78, 59, 0.12);
+    color: #065f46;
+}
+
+/* -------------------------------------
+   Dashboard UI & Response Time
+-------------------------------------- */
+.header-dash {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--glass-border);
+    padding-bottom: 14px;
+    margin-bottom: 16px;
+}
+.dash-tabs { display: flex; gap: 10px; }
+.dash-tabs .px-tab { flex: 1; justify-content: center; }
+
 .filters { display: flex; flex-direction: column; gap: 0; }
 .filters select { margin-bottom: 10px; }
 
-.stats-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stats-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 15px;
+}
 .stat-box { text-align: center; }
-.stat-label { margin: 0 0 5px 0; font-size: 0.95rem; font-weight: 500;}
-.stat-value { margin: 0; font-size: 1.4rem; color: var(--primary-color); font-weight: 700;}
+.stat-label { margin: 0 0 5px 0; font-size: 0.95rem; font-weight: 500; }
+.stat-value { margin: 0; font-size: 1.6rem; color: var(--primary-color); font-weight: 700; }
 
 .history-list { max-height: 300px; overflow-y: auto; }
-.history-item { 
-    display: flex; justify-content: space-between; align-items: center; 
-    padding: 12px; border-bottom: 1px dashed rgba(0,0,0,0.1); 
-    font-size: 1rem; font-weight: 500;
-    gap: 8px;
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px;
+    border-bottom: 1px dashed rgba(0, 0, 0, 0.1);
+    font-size: 1rem;
+    font-weight: 500;
 }
 .history-item:last-child { border-bottom: none; }
 
 .z-pattern-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
 .ranking-list { padding-left: 20px; margin: 0; font-size: 1rem; font-weight: 500; }
-.ranking-list li { margin-bottom: 10px; overflow-wrap: anywhere; }
-
-.glass-badge {
-    position: fixed; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); right: 12px;
-    background: rgba(255,255,255,0.8);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    color: var(--text-dark);
-    padding: 10px 16px;
-    border-radius: 50px;
-    font-weight: 700; font-size: 1rem;
-    box-shadow: var(--glass-shadow);
-    z-index: 1000;
-    max-width: min(260px, calc(100vw - 24px));
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* -------------------------------------
-   ส่วนเสริมสำหรับ กราฟ Leaderboard และระบบ Tab
--------------------------------------- */
-.dash-tabs { display: flex; gap: 10px; }
-.dash-tabs .glass-btn { flex: 1; padding: 12px; font-size: 1rem; border-radius: 12px; }
-.active-tab { background: white !important; color: var(--primary-color) !important; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border:none !important;}
+.ranking-list li { margin-bottom: 10px; }
 
 .chart-container {
     position: relative;
     height: 250px;
     width: 100%;
-    max-width: 100%;
 }
 
 .leaderboard-item {
@@ -260,351 +723,88 @@ main {
     justify-content: space-between;
     align-items: center;
     padding: 10px;
-    border-bottom: 1px dashed rgba(255,255,255,0.4);
-    gap: 8px;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.4);
 }
 .leaderboard-item:last-child { border-bottom: none; }
-.rank-badge {
-    background: var(--primary-color);
-    color: white;
-    width: 24px; height: 24px;
-    display: inline-flex; align-items: center; justify-content: center;
-    border-radius: 50%; margin-right: 10px; font-size: 0.8rem;
-}
-.leaderboard-stats { text-align: right; font-size: 0.9rem; color: var(--text-dark); }
 
-/* ปรับการ์ดวอร์ดในหน้ารายวัน ไม่ให้กดได้ */
 .ward-card.readonly { cursor: default; }
 .ward-card.readonly:active { transform: none; }
+.ward-card.readonly .ward-phone { pointer-events: none; cursor: default; }
 
-
-/* -------------------------------------
-   ส่วนเสริม: สถานะ "ยาเย็น" (หน้างาน) สีฟ้า
--------------------------------------- */
-/* 1. ปุ่มยาเย็น (ก่อนกด) - ปรับให้ซอฟต์ลง เป็นแค่เส้นประบางๆ ไม่แย่งซีนชื่อวอร์ด */
-.cold-btn {
-    margin-top: 10px;
-    padding: 2px 10px;
-    border-radius: 12px;
-    border: 1px dashed rgba(6, 78, 59, 0.4);
-    background: transparent;
-    cursor: pointer;
-    font-size: 0.8rem;
-    font-family: 'Kanit', sans-serif;
-    color: var(--text-dark);
-    opacity: 0.6;
-    transition: all 0.2s;
-    width: 80%;
-    max-width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    display: block;
-}
-.cold-btn:hover {
-    opacity: 1;
-    background: rgba(255, 255, 255, 0.4);
-}
-
-/* 2. เมื่อกดปุ่มยาเย็นแล้ว - เปลี่ยนเป็นสีฟ้า (Blue Theme) */
-.ward-card.has-cold-med {
-    background: #dbeafe !important; /* พื้นหลังสีฟ้าอ่อน */
-    border: 2px solid #60a5fa !important; /* ขอบสีฟ้า */
-    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3) !important;
-}
-.ward-card.has-cold-med h3 { color: #1e3a8a !important; /* ตัวหนังสือสีน้ำเงินเข้ม */ }
-.ward-card.has-cold-med .time-stamp {
-    background: rgba(255, 255, 255, 0.8) !important;
-    color: #1e3a8a !important;
+/* ป้ายเวลาโทรและ Response Time ในหน้าดูข้อมูลรายวัน */
+.daily-resp-badge {
+    font-size: 0.78rem;
     font-weight: 600;
-}
-.ward-card.has-cold-med .cold-btn {
-    background: #3b82f6; /* ปุ่มสีฟ้าเข้ม */
-    border: 1px solid #2563eb;
-    color: white;
-    opacity: 1;
-    font-weight: 600;
-}
-
-
-/* -------------------------------------
-   ส่วนเสริม: เบอร์โทรศัพท์ประจำวอร์ด & สถานะ "โทรแจ้งแล้ว"
--------------------------------------- */
-.ward-phone {
-    font-size: 0.95rem;
-    color: var(--text-dark);
-    opacity: 0.8;
-    margin-top: 8px;
-    font-weight: 600;
-    cursor: pointer; /* เป็นรูปมือชี้เวลานำเมาส์ไปวาง */
-    padding: 4px 8px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.3);
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    display: inline-block;
-    transition: all 0.2s;
-    max-width: 100%;
-}
-.ward-phone:hover {
-    background: rgba(255, 255, 255, 0.6);
-    transform: scale(1.05);
-}
-
-/* เปลี่ยนสีเบอร์โทรให้เข้ากับธีมยาเย็นสีฟ้าเมื่อถูกกด */
-.ward-card.has-cold-med .ward-phone {
-    color: #1e3a8a;
-    border-color: rgba(30, 58, 138, 0.2);
-}
-
-/* สถานะ "โทรแจ้งแล้ว" (เมื่อคลิกที่เบอร์โทร กรอบการ์ดจะแดง) */
-.ward-card.called-ward {
-    border: 3px solid #ef4444 !important; /* กรอบสีแดงหนา */
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.4) !important; /* เรืองแสงสีแดงอ่อนๆ */
-}
-.ward-card.called-ward .ward-phone {
+    margin-top: 5px;
+    padding: 3px 6px;
+    border-radius: 6px;
     background: #fee2e2;
-    color: #b91c1c;
-    border-color: #f87171;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+.daily-resp-badge.resp-fast {
+    background: #e0f2fe;
+    color: #075985;
+    border-color: #7dd3fc;
+}
+.daily-resp-badge.resp-miss {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #fcd34d;
 }
 
-/* -------------------------------------
-   การจัดลำดับความสำคัญ (รับยาแล้ว ทับทุกสิ่ง)
--------------------------------------- */
-/* 3. สถานะ "รับยาแล้ว" (Completed) - ต้องมีความสำคัญสูงสุด ทับสีเหลือง(ฟ้า)และกรอบแดงให้เป็นปกติ */
-.ward-card.completed {
-    background: white !important;
-    border: 2px solid white !important; /* ล้างกรอบแดงและเหลืองทิ้ง */
-    box-shadow: 0 8px 20px rgba(0,0,0,0.15) !important;
-}
-.ward-card.completed h3 { color: var(--primary-color) !important; }
-.ward-card.completed .time-stamp { background: #d1fae5 !important; color: #065f46 !important; font-weight: 600 !important; }
-
-/* รับยาแล้ว + มียาเย็น: พื้นฟ้าอ่อน ขอบเขียว เพื่อให้แยกจากการ์ดที่เช็คอย่างเดียว */
-.ward-card.completed.has-cold-med {
-    background: #dbeafe !important;
-    border: 3px solid #10b981 !important;
-    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.25) !important;
-}
-.ward-card.completed.has-cold-med h3 { color: #1e3a8a !important; }
-.ward-card.completed.has-cold-med .time-stamp {
-    background: rgba(255, 255, 255, 0.9) !important;
-    color: #1e3a8a !important;
+/* Toast แจ้งสถานะแบบ Pixel Art */
+.px-toast {
+    position: fixed;
+    bottom: 74px;
+    left: 20px;
+    background: #064e3b;
+    color: #fef08a;
+    border: 3px solid #fef08a;
+    box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.3);
+    padding: 10px 14px;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    z-index: 1100;
+    max-width: calc(100vw - 40px);
 }
 
-/* 4. ถ้ารับยาไปแล้ว ในโหมดเต็มยังแสดงปุ่มยาเย็นได้ เพื่อปรับสถานะได้ */
-.ward-card.completed .cold-btn {
-    opacity: 0.85;
-}
-
-/* -------------------------------------
-   โหมดย่อ: กล่องสี่เหลี่ยม เห็นทุกวอร์ดในหน้าเดียว
--------------------------------------- */
-.compact-hint {
-    display: none;
-    text-align: center;
-    font-size: 0.8rem;
-    font-weight: 500;
+.glass-badge {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.92);
     color: var(--text-dark);
-    margin: -8px 0 12px 0;
-    line-height: 1.4;
-}
-body.compact-mode .compact-hint { display: block; }
-
-body.compact-mode .ward-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-}
-
-body.compact-mode .ward-card {
-    aspect-ratio: 1;
-    padding: 14px 4px 6px;
-    border-radius: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-}
-body.compact-mode .ward-card h3 {
-    font-size: clamp(0.58rem, 2.7vw, 0.78rem);
-    margin: 0;
-    line-height: 1.15;
+    border: 2px solid var(--px-ink);
+    box-shadow: 3px 3px 0 rgba(6, 78, 59, 0.35);
+    padding: 10px 18px;
+    border-radius: 6px;
     font-weight: 700;
-}
-body.compact-mode .time-stamp,
-body.compact-mode .ward-phone,
-body.compact-mode .cold-btn {
-    display: none !important;
+    font-size: 0.95rem;
+    z-index: 1000;
 }
 
-body.compact-mode .ward-card.completed {
-    border: 3px solid #10b981 !important;
-    background: #ffffff !important;
-}
-body.compact-mode .ward-card.completed.has-cold-med {
-    background: #dbeafe !important;
-    border: 3px solid #10b981 !important;
-}
-body.compact-mode .ward-card.called-ward:not(.completed) {
-    border: 3px solid #ef4444 !important;
-}
-body.compact-mode .ward-card.called-ward.completed {
-    box-shadow: 0 0 0 2px #ef4444 inset, 0 8px 20px rgba(0,0,0,0.12) !important;
-}
-
-.compact-check {
-    display: none;
-    position: absolute;
-    top: 3px;
-    left: 5px;
-    font-size: 0.7rem;
-    color: #059669;
-    font-weight: 700;
-    line-height: 1;
-}
-body.compact-mode .ward-card.completed .compact-check { display: block; }
-
-.compact-cold-btn {
-    display: none;
-    position: absolute;
-    top: 1px;
-    right: 1px;
-    width: 22px;
-    height: 22px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    cursor: pointer;
-    font-size: 0.75rem;
-    line-height: 1;
-    padding: 0;
-    opacity: 0.55;
-}
-body.compact-mode .compact-cold-btn { display: flex; align-items: center; justify-content: center; }
-body.compact-mode .ward-card.has-cold-med .compact-cold-btn {
-    opacity: 1;
-    background: #3b82f6;
-    color: white;
-}
-
+/* Responsive Breakpoints */
 @media (min-width: 600px) {
+    .ward-grid { grid-template-columns: repeat(3, 1fr); }
     .filters { flex-direction: row; gap: 15px; }
     .filters select { margin-bottom: 0; }
     .z-pattern-grid { grid-template-columns: 1fr 1fr; }
     .btn-group { flex-direction: row; }
-    .action-bar-row { flex-direction: row; }
-    .action-bar-row .glass-btn { width: auto; flex: 1; }
-    .glass-card { padding: 25px; }
-    .title-text { font-size: 1.4rem; }
-    .glass-header h1 { font-size: 1.5rem; }
-    main { padding: 0 15px; }
-    .ward-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
-    .ward-card h3 { font-size: 1.35rem; }
-    body.compact-mode .ward-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    body.compact-mode .ward-card h3 { font-size: 0.8rem; }
+    .px-toast { bottom: 20px; }
 }
 
+@media (min-width: 780px) {
+    .quest-bar { flex-direction: row; align-items: center; }
+    .px-action-btn { width: auto; padding: 12px 22px; }
+    .px-toolbar { flex-direction: row; align-items: center; justify-content: space-between; }
+}
 
-/* -------------------------------------
-   โมดัลยืนยัน / แจ้งเตือน (แทน alert / confirm)
--------------------------------------- */
-.app-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 4000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+@media (min-width: 900px) {
+    .ward-grid { grid-template-columns: repeat(4, 1fr); }
 }
-.app-modal.hidden { display: none !important; }
-.app-modal-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(4, 40, 70, 0.45);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-.app-modal-card {
-    position: relative;
-    width: 100%;
-    max-width: 420px;
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    border-radius: 24px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22);
-    padding: 24px 20px 18px;
-    color: var(--text-dark);
-    max-height: min(86vh, 640px);
-    overflow-y: auto;
-}
-.app-modal-card h3 {
-    margin: 0 0 10px 0;
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: var(--text-dark);
-}
-.app-modal-body {
-    font-size: 1.05rem;
-    line-height: 1.55;
-    font-weight: 500;
-    margin-bottom: 20px;
-}
-.app-modal-body p { margin: 0 0 8px 0; }
-.app-modal-summary {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    margin-top: 14px;
-}
-.app-modal-stat {
-    background: rgba(16, 185, 129, 0.14);
-    border-radius: 16px;
-    padding: 12px 8px 10px;
-    text-align: center;
-}
-.app-modal-stat.warn { background: rgba(239, 68, 68, 0.12); }
-.app-modal-stat.cold { background: rgba(59, 130, 246, 0.14); }
-.app-modal-stat .num {
-    display: block;
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--primary-color);
-    line-height: 1.1;
-}
-.app-modal-stat.warn .num { color: #dc2626; }
-.app-modal-stat.cold .num { color: #1d4ed8; }
-.app-modal-stat .lbl {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 500;
-    margin-top: 4px;
-}
-.app-modal-actions {
-    display: flex;
-    gap: 10px;
-}
-.app-modal-actions .glass-btn { flex: 1; margin: 0; transition: transform 0.2s ease, box-shadow 0.2s ease; }
-.app-modal-card .glass-btn.outline {
-    background: rgba(6, 78, 59, 0.06);
-    color: var(--text-dark);
-    border: 2px solid rgba(6, 78, 59, 0.18);
-    box-shadow: none;
-}
-.app-modal-card .glass-btn.primary {
-    background: var(--primary-color);
-    color: #fff;
-    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
-}
-.app-modal-card .glass-btn.danger {
-    background: var(--danger-color);
-    color: #fff;
-}
-body.modal-open { overflow: hidden; }
 
-@media (max-width: 420px) {
-    .app-modal-summary { gap: 6px; }
-    .app-modal-stat .num { font-size: 1.3rem; }
-    .app-modal-stat .lbl { font-size: 0.75rem; }
+@media (min-width: 1120px) {
+    .ward-grid { grid-template-columns: repeat(6, 1fr); }
 }
