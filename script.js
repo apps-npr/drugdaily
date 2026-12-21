@@ -1,12 +1,15 @@
-const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzgpd3F4STzP210MfJcsQRHwZnLRLjp82w3sD7Efu2mNnyZ6h8dVE96j8TLGcp6YoDfMg/exec"; 
+const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzgpd3F4STzP210MfJcsQRHwZnLRLjp82w3sD7Efu2mNnyZ6h8dVE96j8TLGcp6YoDfMg/exec";
 
-const wards = [ "MICU", "CCU", "Med พิเศษเดี่ยวชั้น 14", "Med พิเศษรวมชั้น 12", "Med ส.ชาย ชั้น 11", "SEMI ชาย ชั้น 11", "SEMI หญิง ชั้น 10", "Stroke unit ชั้น 10", "อายุรกรรม หญิง ชั้น 10", "OBS ER", "OBS ER ช.11", "ER med ชั้น 8", "AIIR" ];
+const wards = [
+    "MICU", "CCU", "Med พิเศษเดี่ยวชั้น 14", "Med พิเศษรวมชั้น 12",
+    "Med ส.ชาย ชั้น 11", "SEMI ชาย ชั้น 11", "SEMI หญิง ชั้น 10", "Stroke unit ชั้น 10",
+    "อายุรกรรม หญิง ชั้น 10", "OBS ER", "ER med ชั้น 8", "AIIR"
+];
 
 const wardPhones = {
     "อายุรกรรม หญิง ชั้น 10": "81020",
     "Med ส.ชาย ชั้น 11": "81115",
     "OBS ER": "80110",
-    "OBS ER ช.11": "81120",
     "ER med ชั้น 8": "80809",
     "Stroke unit ชั้น 10": "81015",
     "SEMI ชาย ชั้น 11": "81105",
@@ -18,60 +21,134 @@ const wardPhones = {
     "AIIR": "4100"
 };
 
-const pharmacists = [ "ภญ.เสาวภา ศิริกาญจน์ (แอน)", "ภญ.อรรถยา เปล่งสงวน (พี่แจน)", "ภญ.กนกพร ชูริกาวิทย์ (ใหม่)", "ภญ.รัตติยาพร แก้วสุ (แยม)", "ภญ.สุชญา ประเสริฐปั้น(ใบหม่อน)", "ภญ.วรางค์รัตน์ สุวรรณชาตรี (ตา)", "ภญ.จิราพร คำแก้ว (โอ๋)", "ภญ.ชญานิน กำลัง (ไหม)", "ภก.วีรพัชร พานทอง (กระต๊อบ)", "ภก.ธนณัฏฐ์ แสงอังคนาวิน (แบงค์)", "ภญ.สุกัลยา ยิตนรดิน (พี่สุ)", "ภญ.กนกกช บุศย์น้ำเพชร (พี่บีบ)", "ภญ.วราภรณ์ แสงวิเชียร (พี่ตุ๊ก)", "ภญ.ศุภานันท์ ปิงเจริญกิจกุล (โบว์)", "ภญ.ศศิธร มามีชัย (พี่กุ้ง)", "ภญ.อาทิตยา วงศาโรจน์ (พี่เก๋)", "ภญ.ปนัดดา ชูเย็น (ดิว)", "ภญ.ปัญญภรณ์ ทรงสุนทรวงศ์", "ภญ.ดาริกา อนุรักษ์ชนะพล (กุ๊ก)", "ภญ.อัชฌา เหมะจันทร (พี่ปลา)", "ภก.เทพนรินทร์ ช่างประเสริฐ", "ภญ.พรทิพย์ วรนัยพินิจ", "ภญ.วรมน พิเชียรโสภณ (แพร)", "ภญ.อัจฉรา ภัทรสมสกุล (อุ๊)", "ภก.สุทธิเกียรติ สำเภา (สุท)", "ภญ.จุติพร ร่วมใจ (จอย)", "ภญ.ชนม์นิภา กุมภคาม (ชนม์)", "ภก.ปัณณวิชญ์ เรืองพัฒนโกศล (ตีโต้)", "ภญ.ธนภรณ์ ล้อมมหาดไทย (อุ้ม)", "ภญ.นลินรัตน์ ลิ่วศรีวิไล (แพร)", "ภญ.ชนิดาภา ตันตินิยงคกุล (มิว)", "ภญ.แพรพลอย ดรุณวัติ", "ภก.กันตพงศ์ วงศ์เอกเกษม (ซัน)", "ภญ.ลลิตา แย้มสุริโยทัย (แจน)", "ภญ.มัญชุพร ยมศิริ (หมิว)", "ภญ.ภัทรานิษฐ์ หวังมีสรี (น้ำ)", "ภก.ฐาปกรณ์ เบี้ยกระโทก (ปป)", "ภญ.ธารญา โกฉัยพัฒน์ (พัชชา)", "ภก.วันเฉลิม มีมูซอ (อาร์ม)", "ภก.วิศรุต สมบูรณ์วงศ์ (มาร์ค)", "ภญ.ธนัชพร ชัยวัฒนกุล(นัท)" ];
+const pharmacists = [
+    "ภญ.เสาวภา ศิริกาญจน์ (แอน)", "ภญ.อรรถยา เปล่งสงวน (พี่แจน)", "ภญ.กนกพร ชูริกาวิทย์ (ใหม่)",
+    "ภญ.รัตติยาพร แก้วสุ (แยม)", "ภญ.สุชญา ประเสริฐปั้น(ใบหม่อน)", "ภญ.วรางค์รัตน์ สุวรรณชาตรี (ตา)",
+    "ภญ.จิราพร คำแก้ว (โอ๋)", "ภญ.ชญานิน กำลัง (ไหม)", "ภก.วีรพัชร พานทอง (กระต๊อบ)",
+    "ภก.ธนณัฏฐ์ แสงอังคนาวิน (แบงค์)", "ภญ.สุกัลยา ยิตนรดิน (พี่สุ)", "ภญ.กนกกช บุศย์น้ำเพชร (พี่บีบ)",
+    "ภญ.วราภรณ์ แสงวิเชียร (พี่ตุ๊ก)", "ภญ.ศุภานันท์ ปิงเจริญกิจกุล (โบว์)", "ภญ.ศศิธร มามีชัย (พี่กุ้ง)",
+    "ภญ.อาทิตยา วงศาโรจน์ (พี่เก๋)", "ภญ.ปนัดดา ชูเย็น (ดิว)", "ภญ.ปัญญภรณ์ ทรงสุนทรวงศ์",
+    "ภญ.ดาริกา อนุรักษ์ชนะพล (กุ๊ก)", "ภญ.อัชฌา เหมะจันทร (พี่ปลา)", "ภก.เทพนรินทร์ ช่างประเสริฐ",
+    "ภญ.พรทิพย์ วรนัยพินิจ", "ภญ.วรมน พิเชียรโสภณ (แพร)", "ภญ.อัจฉรา ภัทรสมสกุล (อุ๊)",
+    "ภก.สุทธิเกียรติ สำเภา (สุท)", "ภญ.จุติพร ร่วมใจ (จอย)", "ภญ.ชนม์นิภา กุมภคาม (ชนม์)",
+    "ภก.ปัณณวิชญ์ เรืองพัฒนโกศล (ตีโต้)", "ภญ.ธนภรณ์ ล้อมมหาดไทย (อุ้ม)", "ภญ.นลินรัตน์ ลิ่วศรีวิไล (แพร)",
+    "ภญ.ชนิดาภา ตันตินิยงคกุล (มิว)", "ภญ.แพรพลอย ดรุณวัติ", "ภก.กันตพงศ์ วงศ์เอกเกษม (ซัน)",
+    "ภญ.ลลิตา แย้มสุริโยทัย (แจน)", "ภญ.มัญชุพร ยมศิริ (หมิว)", "ภญ.ภัทรานิษฐ์ หวังมีสรี (น้ำ)",
+    "ภก.ฐาปกรณ์ เบี้ยกระโทก (ปป)", "ภญ.ธารญา โกฉัยพัฒน์ (พัชชา)", "ภก.วันเฉลิม มีมูซอ (อาร์ม)",
+    "ภก.วิศรุต สมบูรณ์วงศ์ (มาร์ค)", "ภญ.ธนัชพร ชัยวัฒนกุล(นัท)"
+];
 
 let state = { pharmacist: "", startTime: null, endTime: null, wardData: {}, coldMeds: {}, calledWards: {} };
-let dashboardRawData = []; 
+let activeWorkTab = "all";
+let sortMode = "priority";
+let isFinalizing = false;
+let toastTimer = null;
+
+let dashboardRawData = [];
 let trendChartInstance = null;
 let peakHourChartInstance = null;
-let midnightTimer = null; // ตัวแปรสำหรับจับเวลาเที่ยงคืน
-let compactMode = localStorage.getItem('compactMode') === '1';
-let deferredInstallPrompt = null;
+let responseChartInstance = null;
+let midnightTimer = null;
 
 const elDate = document.getElementById('currentDate');
 const elSelect = document.getElementById('pharmacistSelect');
 const dashSelectPhar = document.getElementById('dashFilterPharmacist');
 const btnStart = document.getElementById('startShiftBtn');
 const btnEnd = document.getElementById('endShiftBtn');
-const btnCompact = document.getElementById('compactModeBtn');
 const wardGrid = document.getElementById('wardGrid');
+const sortModeBtn = document.getElementById('sortModeBtn');
+const autoSaveStatus = document.getElementById('autoSaveStatus');
+const pxToast = document.getElementById('pxToast');
 
-function isChecked(ward) { return !!(state.wardData && state.wardData[ward]); }
-function isCold(ward) { return !!(state.coldMeds && state.coldMeds[ward]); }
-function isCalled(ward) { return !!(state.calledWards && state.calledWards[ward]); }
-
-/** ลำดับการ์ด: รับยาแล้ว+ยาเย็น, รับยาแล้ว, รอรับ+ยาเย็น, รอรับ — คงลำดับเดิมในกลุ่มเดียวกัน */
-function wardSortKey(ward) {
-    const checked = isChecked(ward);
-    const cold = isCold(ward);
-    if (checked && cold) return 0;
-    if (checked) return 1;
-    if (cold) return 2;
-    return 3;
+function getCallInfo(ward) {
+    const val = state.calledWards && state.calledWards[ward];
+    if (!val) return null;
+    if (val === true) return { time: '-', ts: 0 };
+    return val;
 }
 
-function sortedWards() {
-    return wards
-        .map((ward, index) => ({ ward, index }))
-        .sort((a, b) => {
-            const diff = wardSortKey(a.ward) - wardSortKey(b.ward);
-            return diff !== 0 ? diff : a.index - b.index;
-        })
-        .map((item) => item.ward);
+function getMinutesSince(ts) {
+    if (!ts) return null;
+    return Math.max(0, Math.floor((Date.now() - ts) / 60000));
 }
 
-function applyCompactMode() {
-    document.body.classList.toggle('compact-mode', compactMode);
-    if (btnCompact) {
-        btnCompact.textContent = compactMode ? 'โหมดเต็ม' : 'โหมดย่อ';
-        btnCompact.classList.toggle('active-toggle', compactMode);
+// ใช้รูปแบบ HH:MM คงที่ ไม่เพี้ยนตาม locale ของเครื่อง
+function formatTimeObj(dateObj) {
+    return `${String(dateObj.getHours()).padStart(2, '0')}:${String(dateObj.getMinutes()).padStart(2, '0')}`;
+}
+
+function formatNowTime() {
+    return formatTimeObj(new Date());
+}
+
+function formatDurationMins(mins) {
+    if (mins === null || isNaN(mins)) return '-';
+    if (mins < 60) return `${mins} นาที`;
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `${h} ชม. ${m} น.` : `${h} ชม.`;
+}
+
+function buildCallDataPayload() {
+    const result = {};
+    wards.forEach(w => {
+        const info = getCallInfo(w);
+        if (info && info.time && info.time !== '-') {
+            result[w] = info.time;
+        }
+    });
+    return result;
+}
+
+function calcDiffMins(callStr, pickupStr) {
+    if (!callStr || !pickupStr) return null;
+    if (String(pickupStr).trim() === '23:59') return null; // ไม่นับรายการปิดเวรอัตโนมัติ
+    const callObj = extractTime(callStr);
+    const pickupObj = extractTime(pickupStr);
+    if (!callObj || !pickupObj) return null;
+    const diff = (pickupObj.h * 60 + pickupObj.m) - (callObj.h * 60 + callObj.m);
+    return diff >= 0 ? diff : null;
+}
+
+function parseJsonSafe(str) {
+    if (!str) return {};
+    try {
+        const obj = JSON.parse(str);
+        return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) {
+        return {};
     }
-    const hint = document.getElementById('compactHint');
-    if (hint) hint.classList.toggle('hidden', !compactMode);
+}
+
+function showToast(msg) {
+    if (!pxToast) return;
+    pxToast.innerText = msg;
+    pxToast.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        pxToast.classList.add('hidden');
+    }, 2200);
+}
+
+function isShiftActive() {
+    return Boolean(state.pharmacist && state.startTime && !state.endTime);
+}
+
+function checkCrossDayAndAutoSave() {
+    if (!isShiftActive() || isFinalizing) return false;
+    const shiftDate = new Date(state.startTime).toDateString();
+    const today = new Date().toDateString();
+    if (shiftDate !== today) {
+        autoFinalizeShift();
+        return true;
+    }
+    return false;
 }
 
 function init() {
-    const dateStr = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric', era: 'short' }).replace('พ.ศ.', 'พ.ศ. ');
+    const dateStr = new Date().toLocaleDateString('th-TH', {
+        year: 'numeric', month: 'long', day: 'numeric', era: 'short'
+    }).replace('พ.ศ.', 'พ.ศ. ');
     elDate.innerText = dateStr;
 
     pharmacists.forEach(name => {
@@ -79,37 +156,52 @@ function init() {
         dashSelectPhar.add(new Option(name, name));
     });
 
-    applyCompactMode();
-    setupPwaInstall();
-
     const saved = localStorage.getItem('shiftState');
     if (saved) {
-        state = JSON.parse(saved);
+        try {
+            state = JSON.parse(saved);
+        } catch (e) {
+            localStorage.removeItem('shiftState');
+        }
+        if (!state.wardData) state.wardData = {};
         if (!state.coldMeds) state.coldMeds = {};
         if (!state.calledWards) state.calledWards = {};
-        
-        if (state.pharmacist && state.startTime && !state.endTime) {
-            // ระบบตรวจสอบการข้ามวัน (ถ้าเปิดเว็บมาแล้วพบว่าเวรถูกเริ่มตั้งแต่เมื่อวาน)
-            const shiftDate = new Date(state.startTime).toDateString();
-            const today = new Date().toDateString();
-            
-            if (shiftDate !== today) {
-                // บังคับจบเวรของเมื่อวานอัตโนมัติทันที
-                autoFinalizeShift();
-            } else {
+
+        if (isShiftActive()) {
+            if (!checkCrossDayAndAutoSave()) {
                 renderWorkUI();
-                setupMidnightTimer(); // เริ่มจับเวลาเที่ยงคืน
+                setupMidnightTimer();
             }
         }
     }
+
+    document.querySelectorAll('#workflowTabs .px-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeWorkTab = btn.dataset.tab;
+            document.querySelectorAll('#workflowTabs .px-tab').forEach(b => {
+                const isActive = b === btn;
+                b.classList.toggle('active', isActive);
+                b.setAttribute('aria-selected', String(isActive));
+            });
+            renderWards(true);
+        });
+    });
+
+    sortModeBtn.addEventListener('click', () => {
+        sortMode = (sortMode === 'priority') ? 'default' : 'priority';
+        sortModeBtn.innerText = sortMode === 'priority' ? '⇅ คิวโทรอยู่บนสุด' : '⇅ เรียงตามลำดับ Ward';
+        sortModeBtn.classList.toggle('sort-default', sortMode === 'default');
+        renderWards(true);
+    });
 }
 
-// ฟังก์ชันบังคับจบเวรอัตโนมัติ (ใส่ 23:59 ให้วอร์ดที่เหลือ และส่งข้อมูล)
 async function autoFinalizeShift() {
-    // โชว์หน้าจอโหลดทับเพื่อไม่ให้คนสับสน
-    document.body.innerHTML = '<div style="display:flex; height:100vh; align-items:center; justify-content:center; background:linear-gradient(135deg, #00F260 0%, #0575E6 100%);"><h2 style="color:white; text-align:center; font-family:Kanit, sans-serif; background:rgba(255,255,255,0.2); padding:30px; border-radius:20px; backdrop-filter:blur(10px); box-shadow:0 8px 32px rgba(0,0,0,0.1);">⏳ ตรวจพบว่าข้ามวันแล้ว<br>กำลังบันทึกและเคลียร์เวรของเมื่อวานอัตโนมัติ...</h2></div>';
-    
-    // วอร์ดไหนยังไม่มารับ ให้เติม '23:59' ลงไป
+    if (isFinalizing) return;
+    isFinalizing = true;
+    if (midnightTimer) clearTimeout(midnightTimer);
+
+    document.body.innerHTML = '<div style="display:flex; height:100vh; align-items:center; justify-content:center; background:linear-gradient(135deg, #00F260 0%, #0575E6 100%); padding:20px;"><h2 style="color:white; text-align:center; font-family:Kanit, sans-serif; background:rgba(255,255,255,0.2); padding:30px; border-radius:12px; border:3px solid white; backdrop-filter:blur(10px); box-shadow:6px 6px 0 rgba(0,0,0,0.2);">⏳ ตรวจพบว่าข้ามวันแล้ว<br>กำลังบันทึกและเคลียร์เวรของเมื่อวานอัตโนมัติ...</h2></div>';
+
     wards.forEach(w => {
         if (!state.wardData[w]) {
             state.wardData[w] = '23:59';
@@ -119,193 +211,309 @@ async function autoFinalizeShift() {
     const payload = {
         date: new Date(state.startTime).toLocaleDateString('th-TH'),
         pharmacist: state.pharmacist,
-        startTime: new Date(state.startTime).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+        startTime: formatTimeObj(new Date(state.startTime)),
         endTime: '23:59',
-        wardData: JSON.stringify(state.wardData)
+        wardData: JSON.stringify(state.wardData),
+        callData: JSON.stringify(buildCallDataPayload())
     };
 
     try {
-        await fetch(GOOGLE_SHEET_WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
     } catch (error) {}
-    
-    // เคลียร์ข้อมูลและรีเฟรชกลับสู่หน้าเริ่มงานปกติ
+
     localStorage.removeItem('shiftState');
     location.reload();
 }
 
-// ตั้งเวลาให้ฟังก์ชัน autoFinalizeShift() ทำงานตอนเที่ยงคืนเป๊ะๆ
 function setupMidnightTimer() {
-    if(midnightTimer) clearTimeout(midnightTimer);
-    
+    if (midnightTimer) clearTimeout(midnightTimer);
     const now = new Date();
     const midnight = new Date(now);
-    midnight.setHours(24, 0, 0, 0); // ตั้งเป็น 00:00:00 ของวันพรุ่งนี้
-    
-    const msUntilMidnight = midnight - now; // เวลาที่เหลือจนถึงเที่ยงคืน (มิลลิวินาที)
-    
+    midnight.setHours(24, 0, 0, 0);
     midnightTimer = setTimeout(() => {
         autoFinalizeShift();
-    }, msUntilMidnight);
+    }, midnight - now);
 }
 
-// บันทึกข้อมูลลงเครื่องอัตโนมัติทุกๆ 30 นาที เพื่อความอุ่นใจ (จริงๆ ระบบเซฟทุกการคลิกอยู่แล้ว)
 setInterval(() => {
-    if (state.pharmacist && state.startTime && !state.endTime) {
+    checkCrossDayAndAutoSave();
+}, 30 * 1000);
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+        if (!checkCrossDayAndAutoSave() && isShiftActive()) {
+            renderWards(true);
+        }
+    }
+});
+
+setInterval(() => {
+    if (isShiftActive() && wards.some(w => !state.wardData[w] && getCallInfo(w))) {
+        renderWards(true);
+    }
+}, 60 * 1000);
+
+setInterval(() => {
+    if (isShiftActive()) {
         saveState();
+        if (autoSaveStatus) {
+            autoSaveStatus.innerText = `SAVED ${formatNowTime()}`;
+        }
     }
-}, 30 * 60 * 1000); 
+}, 30 * 60 * 1000);
 
-function saveState() { localStorage.setItem('shiftState', JSON.stringify(state)); }
-
-function captureCardPositions() {
-    const map = {};
-    [...wardGrid.children].forEach((el) => {
-        if (!el.dataset.ward) return;
-        map[el.dataset.ward] = el.getBoundingClientRect();
-    });
-    return map;
+function saveState() {
+    localStorage.setItem('shiftState', JSON.stringify(state));
 }
 
-function animateCardMoves(prev) {
-    if (!prev || !Object.keys(prev).length) return;
-    [...wardGrid.children].forEach((el) => {
-        const old = prev[el.dataset.ward];
-        if (!old) return;
-        const now = el.getBoundingClientRect();
-        const dx = old.left - now.left;
-        const dy = old.top - now.top;
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-        el.style.transition = 'none';
-        el.style.transform = `translate(${dx}px, ${dy}px)`;
-        requestAnimationFrame(() => {
-            el.style.transition = 'transform 0.28s ease';
-            el.style.transform = '';
-        });
-    });
-}
+function updateQuestAndCounts() {
+    const total = wards.length;
+    let countDone = 0;
+    let countCalled = 0;
+    let countCold = 0;
+    let countWait = 0;
 
-function toggleReceived(ward) {
-    if (state.endTime) return;
-    if (!state.wardData[ward]) {
-        state.wardData[ward] = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-    } else {
-        delete state.wardData[ward];
+    const progressBar = document.getElementById('questProgressBar');
+    progressBar.innerHTML = '';
+
+    wards.forEach(w => {
+        const done = Boolean(state.wardData[w]);
+        const called = Boolean(getCallInfo(w));
+        const cold = Boolean(state.coldMeds && state.coldMeds[w]);
+
+        if (done) {
+            countDone++;
+        } else {
+            if (called) countCalled++;
+            else countWait++;
+            if (cold) countCold++;
+        }
+    });
+
+    for (let i = 0; i < total; i++) {
+        const block = document.createElement('div');
+        block.className = 'px-block';
+        if (i < countDone) block.classList.add('filled');
+        else if (i < countDone + countCalled) block.classList.add('called');
+        progressBar.appendChild(block);
     }
-    saveState();
-    renderWards();
+
+    document.getElementById('questProgressText').innerText = `${countDone}/${total}`;
+    document.getElementById('countAll').innerText = total;
+    document.getElementById('countWait').innerText = countWait;
+    document.getElementById('countCalled').innerText = countCalled;
+    document.getElementById('countCold').innerText = countCold;
+    document.getElementById('countDone').innerText = countDone;
+
+    document.title = `(${countDone}/${total}) ระบบเช็คชื่อรับยาประจำวัน`;
+
+    const allDone = countDone === total;
+    document.getElementById('allDoneBanner').classList.toggle('hidden', !allDone);
+    btnEnd.classList.toggle('ready-complete', allDone);
+    btnEnd.innerText = allDone ? '🎉 ครบแล้ว! จบงานและบันทึก' : 'จบการทำงานและบันทึก';
 }
 
-function toggleCold(ward) {
-    if (state.endTime) return;
-    if (!state.coldMeds) state.coldMeds = {};
-    state.coldMeds[ward] = !state.coldMeds[ward];
-    saveState();
-    renderWards();
+function getSortedFilteredWards() {
+    const filtered = wards.filter(ward => {
+        const isDone = Boolean(state.wardData[ward]);
+        const isCalled = Boolean(getCallInfo(ward));
+        const isCold = Boolean(state.coldMeds && state.coldMeds[ward]);
+
+        if (activeWorkTab === 'wait') return !isDone && !isCalled;
+        if (activeWorkTab === 'called') return !isDone && isCalled;
+        if (activeWorkTab === 'cold') return !isDone && isCold;
+        if (activeWorkTab === 'done') return isDone;
+        return true;
+    });
+
+    if (sortMode === 'default') return filtered;
+
+    return filtered.slice().sort((a, b) => {
+        const doneA = Boolean(state.wardData[a]);
+        const doneB = Boolean(state.wardData[b]);
+        const callA = getCallInfo(a);
+        const callB = getCallInfo(b);
+
+        const groupA = doneA ? 2 : (callA ? 0 : 1);
+        const groupB = doneB ? 2 : (callB ? 0 : 1);
+
+        if (groupA !== groupB) return groupA - groupB;
+
+        if (groupA === 0) {
+            const tsA = callA.ts || 0;
+            const tsB = callB.ts || 0;
+            if (tsA !== tsB) return tsA - tsB;
+        }
+
+        return wards.indexOf(a) - wards.indexOf(b);
+    });
 }
 
-function toggleCalled(ward) {
-    if (state.endTime) return;
-    if (!state.calledWards) state.calledWards = {};
-    state.calledWards[ward] = !state.calledWards[ward];
-    saveState();
-    renderWards();
-}
+function renderWards(preserveScroll = true) {
+    const prevScrollY = preserveScroll ? window.scrollY : 0;
+    const prevMinHeight = wardGrid.style.minHeight;
+    if (preserveScroll && wardGrid.offsetHeight > 0) {
+        wardGrid.style.minHeight = `${wardGrid.offsetHeight}px`;
+    }
 
-function renderWards() {
-    const prev = captureCardPositions();
+    updateQuestAndCounts();
     wardGrid.innerHTML = "";
-    sortedWards().forEach(ward => {
-        const card = document.createElement('div');
-        card.className = 'ward-card';
-        card.dataset.ward = ward;
-        card.dataset.checked = isChecked(ward) ? '1' : '0';
-        card.dataset.cold = isCold(ward) ? '1' : '0';
-        card.dataset.called = isCalled(ward) ? '1' : '0';
-        
-        if (isCold(ward)) card.classList.add('has-cold-med');
-        if (isCalled(ward)) card.classList.add('called-ward');
-        if (isChecked(ward)) card.classList.add('completed');
 
-        const checkMark = document.createElement('span');
-        checkMark.className = 'compact-check';
-        checkMark.textContent = '✔';
-        checkMark.setAttribute('aria-hidden', 'true');
+    const displayWards = getSortedFilteredWards();
 
-        const title = document.createElement('h3'); title.innerText = ward;
-        
-        const timeStr = document.createElement('div');
-        timeStr.className = 'time-stamp';
-        timeStr.innerText = isChecked(ward) ? `✔️ ${state.wardData[ward]}` : 'รอรับยา';
-
-        const phoneStr = document.createElement('div');
-        phoneStr.className = 'ward-phone';
-        phoneStr.innerText = `📞 ${wardPhones[ward] || '-'}`;
-        
-        phoneStr.addEventListener('click', (e) => {
-            e.stopPropagation();
-            if (!state.endTime) toggleCalled(ward);
-        });
-
-        const coldBtn = document.createElement('button');
-        coldBtn.type = 'button';
-        coldBtn.className = 'cold-btn';
-        coldBtn.innerHTML = isCold(ward) ? '❄️ มียาเย็น' : '➕ มียาเย็น';
-        
-        coldBtn.addEventListener('click', (e) => {
-            e.stopPropagation(); 
-            toggleCold(ward);
-        });
-
-        const compactColdBtn = document.createElement('button');
-        compactColdBtn.type = 'button';
-        compactColdBtn.className = 'compact-cold-btn';
-        compactColdBtn.title = 'มียาเย็น';
-        compactColdBtn.setAttribute('aria-label', `ยาเย็น ${ward}`);
-        compactColdBtn.textContent = '❄️';
-        compactColdBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleCold(ward);
-        });
-
-        // โหมดย่อ: กดค้างเพื่อสลับสถานะโทรแจ้งแล้ว
-        let pressTimer = null;
-        let longPressed = false;
-        const startPress = (e) => {
-            if (e.target.closest('.compact-cold-btn, .cold-btn, .ward-phone')) return;
-            longPressed = false;
-            pressTimer = setTimeout(() => {
-                longPressed = true;
-                toggleCalled(ward);
-            }, 550);
+    if (displayWards.length === 0) {
+        const emptyMsgMap = {
+            wait: 'เยี่ยมมาก! โทรแจ้งครบทุก Ward ที่รอแล้วครับ 🎉',
+            called: 'ยังไม่มี Ward ที่โทรแจ้ง — กดที่เบอร์โทรบนการ์ดได้เลยครับ',
+            cold: 'ตอนนี้ไม่มี Ward ที่มียาเย็นค้างรับครับ ❄️',
+            done: 'ยังไม่มี Ward ที่มารับยาครับ'
         };
-        const cancelPress = () => {
-            if (pressTimer) clearTimeout(pressTimer);
-            pressTimer = null;
-        };
-        card.addEventListener('pointerdown', startPress);
-        card.addEventListener('pointerup', cancelPress);
-        card.addEventListener('pointerleave', cancelPress);
-        card.addEventListener('pointercancel', cancelPress);
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'px-empty-state';
+        emptyEl.innerText = emptyMsgMap[activeWorkTab] || 'ไม่พบรายการ';
+        wardGrid.appendChild(emptyEl);
+    } else {
+        displayWards.forEach(ward => {
+            const isCompleted = Boolean(state.wardData[ward]);
+            const isCold = Boolean(state.coldMeds && state.coldMeds[ward]);
+            const callInfo = getCallInfo(ward);
+            const isCalled = Boolean(callInfo);
 
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('.compact-cold-btn, .cold-btn, .ward-phone')) return;
-            if (longPressed) {
-                longPressed = false;
-                return;
+            const card = document.createElement('div');
+            card.className = 'ward-card';
+            if (isCold) card.classList.add('has-cold-med');
+            if (isCalled) card.classList.add('called-ward');
+            if (isCompleted) card.classList.add('completed');
+
+            const topBadge = document.createElement('div');
+            topBadge.className = 'ward-top-badge';
+            if (!isCompleted) {
+                if (isCalled) {
+                    const bCall = document.createElement('span');
+                    bCall.className = 'px-mini-badge badge-top-called';
+                    bCall.innerText = '▲ โทรแล้ว';
+                    topBadge.appendChild(bCall);
+                }
+                if (isCold) {
+                    const bCold = document.createElement('span');
+                    bCold.className = 'px-mini-badge badge-top-cold';
+                    bCold.innerText = isCalled ? 'พกกระเป๋าเย็น' : 'ยาเย็น';
+                    topBadge.appendChild(bCold);
+                }
             }
-            toggleReceived(ward);
+
+            const title = document.createElement('h3');
+            title.innerText = ward;
+
+            const timeStr = document.createElement('div');
+            timeStr.className = 'time-stamp';
+            if (isCompleted) {
+                const respDiff = (callInfo && callInfo.time !== '-') ? calcDiffMins(callInfo.time, state.wardData[ward]) : null;
+                timeStr.innerText = respDiff !== null
+                    ? `✔️ รับ ${state.wardData[ward]} (${respDiff} น.)`
+                    : `✔️ รับยาแล้ว ${state.wardData[ward]}`;
+            } else if (isCalled) {
+                const waitMins = getMinutesSince(callInfo.ts);
+                if (waitMins !== null && callInfo.time !== '-') {
+                    timeStr.innerText = `โทร ${callInfo.time} (${waitMins === 0 ? 'เพิ่งโทร' : `รอ ${waitMins} น.`})`;
+                } else {
+                    timeStr.innerText = 'โทรแจ้งแล้ว รอรับยา';
+                }
+            } else if (isCold) {
+                timeStr.innerText = 'รอโทรแจ้ง (มียาเย็น)';
+            } else {
+                timeStr.innerText = 'รอเช็ค / รอโทร';
+            }
+
+            const phoneBtn = document.createElement('button');
+            phoneBtn.type = 'button';
+            phoneBtn.className = 'ward-phone';
+            phoneBtn.innerText = `📞 ${wardPhones[ward] || '-'}`;
+            phoneBtn.title = isCalled ? 'กดอีกครั้งเพื่อยกเลิกสถานะโทรแล้ว' : 'กดเพื่อบันทึกว่าโทรแจ้ง Ward แล้ว';
+
+            phoneBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                phoneBtn.blur();
+                if (!state.endTime && !state.wardData[ward]) {
+                    if (!state.calledWards) state.calledWards = {};
+                    if (getCallInfo(ward)) {
+                        delete state.calledWards[ward];
+                        showToast(`ยกเลิกสถานะโทรแจ้ง ${ward}`);
+                    } else {
+                        state.calledWards[ward] = { time: formatNowTime(), ts: Date.now() };
+                        showToast(
+                            isCold
+                                ? `📞 แจ้ง ${ward} (พกกระเป๋ายาเย็น) ▲ ขึ้นบนสุด`
+                                : `📞 แจ้ง ${ward} แล้ว ▲ ขึ้นบนสุด`
+                        );
+                    }
+                    saveState();
+                    renderWards(true);
+                }
+            });
+
+            const coldBtn = document.createElement('button');
+            coldBtn.type = 'button';
+            coldBtn.className = 'cold-btn';
+            coldBtn.innerText = isCold ? '❄️ มียาเย็น (เอาออก)' : '➕ มียาเย็น';
+
+            coldBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                coldBtn.blur();
+                if (!state.endTime && !state.wardData[ward]) {
+                    if (!state.coldMeds) state.coldMeds = {};
+                    state.coldMeds[ward] = !state.coldMeds[ward];
+                    showToast(
+                        state.coldMeds[ward]
+                            ? `❄️ ${ward}: มียาเย็น (แจ้งพกกระเป๋าตอนโทร)`
+                            : `${ward}: ไม่มียาเย็นแล้ว`
+                    );
+                    saveState();
+                    renderWards(true);
+                }
+            });
+
+            card.addEventListener('click', () => {
+                if (!state.endTime) {
+                    if (!state.wardData[ward]) {
+                        const nowStr = formatNowTime();
+                        state.wardData[ward] = nowStr;
+                        const resp = (callInfo && callInfo.time !== '-') ? calcDiffMins(callInfo.time, nowStr) : null;
+                        showToast(resp !== null
+                            ? `✔️ ${ward} รับยาแล้ว (รอ ${resp} นาที)`
+                            : `✔️ ${ward} รับยาแล้ว (${nowStr})`
+                        );
+                    } else {
+                        delete state.wardData[ward];
+                        showToast(`↩️ ยกเลิกรับยา ${ward}`);
+                    }
+                    saveState();
+                    renderWards(true);
+                }
+            });
+
+            const bottomGroup = document.createElement('div');
+            bottomGroup.appendChild(timeStr);
+            bottomGroup.appendChild(phoneBtn);
+            bottomGroup.appendChild(coldBtn);
+
+            card.appendChild(topBadge);
+            card.appendChild(title);
+            card.appendChild(bottomGroup);
+            wardGrid.appendChild(card);
         });
-        
-        card.appendChild(checkMark);
-        card.appendChild(compactColdBtn);
-        card.appendChild(title); 
-        card.appendChild(timeStr);
-        card.appendChild(phoneStr);
-        card.appendChild(coldBtn);
-        
-        wardGrid.appendChild(card);
+    }
+
+    requestAnimationFrame(() => {
+        wardGrid.style.minHeight = prevMinHeight || '';
+        if (preserveScroll) {
+            window.scrollTo(0, prevScrollY);
+        }
     });
-    animateCardMoves(prev);
 }
 
 function renderWorkUI() {
@@ -313,206 +521,76 @@ function renderWorkUI() {
     document.getElementById('workSection').classList.remove('hidden');
     document.getElementById('pharmacistBadge').classList.remove('hidden');
     document.getElementById('badgeName').innerText = `ผู้ปฏิบัติงาน ${state.pharmacist.split(' ')[0]}`;
-    applyCompactMode();
-    renderWards();
-}
-
-if (btnCompact) {
-    btnCompact.addEventListener('click', () => {
-        compactMode = !compactMode;
-        localStorage.setItem('compactMode', compactMode ? '1' : '0');
-        applyCompactMode();
-        renderWards();
-    });
-}
-
-
-/* ================= Styled modal (แทน alert / confirm) ================= */
-function showAppModal({ title, bodyHtml, confirmText = 'ตกลง', cancelText = null, danger = false }) {
-    return new Promise((resolve) => {
-        const modal = document.getElementById('appModal');
-        const titleEl = document.getElementById('appModalTitle');
-        const bodyEl = document.getElementById('appModalBody');
-        const okBtn = document.getElementById('appModalOk');
-        const cancelBtn = document.getElementById('appModalCancel');
-        const backdrop = document.getElementById('appModalBackdrop');
-        if (!modal || !okBtn) {
-            resolve(!cancelText);
-            return;
-        }
-
-        titleEl.textContent = title || '';
-        bodyEl.innerHTML = bodyHtml || '';
-        okBtn.textContent = confirmText;
-        okBtn.className = 'glass-btn ' + (danger ? 'danger' : 'primary');
-        okBtn.style.background = danger ? '#ef4444' : '#10b981';
-        okBtn.style.color = '#fff';
-        okBtn.style.boxShadow = danger ? '0 4px 14px rgba(239, 68, 68, 0.35)' : '0 4px 14px rgba(16, 185, 129, 0.35)';
-        if (cancelText) {
-            cancelBtn.textContent = cancelText;
-            cancelBtn.classList.remove('hidden');
-        } else {
-            cancelBtn.classList.add('hidden');
-        }
-
-        const finish = (value) => {
-            modal.classList.add('hidden');
-            document.body.classList.remove('modal-open');
-            okBtn.removeEventListener('click', onOk);
-            cancelBtn.removeEventListener('click', onCancel);
-            if (backdrop) backdrop.removeEventListener('click', onCancel);
-            document.removeEventListener('keydown', onKey);
-            resolve(value);
-        };
-        const onOk = () => finish(true);
-        const onCancel = () => finish(false);
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                e.preventDefault();
-                finish(cancelText ? false : true);
-            } else if (e.key === 'Enter' && e.target === okBtn) {
-                onOk();
-            }
-        };
-
-        okBtn.addEventListener('click', onOk);
-        cancelBtn.addEventListener('click', onCancel);
-        if (backdrop) backdrop.addEventListener('click', onCancel);
-        document.addEventListener('keydown', onKey);
-
-        modal.classList.remove('hidden');
-        document.body.classList.add('modal-open');
-        requestAnimationFrame(() => okBtn.focus());
-    });
-}
-
-function showAlert(message, title = 'แจ้งเตือน') {
-    const body = (message || '').startsWith('<') ? message : `<p>${message}</p>`;
-    return showAppModal({ title, bodyHtml: body, confirmText: 'ตกลง' });
-}
-
-function showConfirm(message, title = 'ยืนยัน', options = {}) {
-    const body = (message || '').startsWith('<') ? message : `<p>${message}</p>`;
-    return showAppModal({
-        title,
-        bodyHtml: body,
-        confirmText: options.confirmText || 'ยืนยัน',
-        cancelText: options.cancelText || 'ยกเลิก',
-        danger: options.danger !== false
-    });
-}
-
-function shiftSummaryHtml() {
-    const received = wards.filter((w) => isChecked(w)).length;
-    const pending = wards.length - received;
-    const cold = wards.filter((w) => isCold(w)).length;
-    return `
-        <p>ยืนยันจบเวรและบันทึกข้อมูลหรือไม่ครับ</p>
-        <div class="app-modal-summary">
-            <div class="app-modal-stat">
-                <span class="num">${received}</span>
-                <span class="lbl">รับยาแล้ว</span>
-            </div>
-            <div class="app-modal-stat warn">
-                <span class="num">${pending}</span>
-                <span class="lbl">ยังไม่มารับ</span>
-            </div>
-            <div class="app-modal-stat cold">
-                <span class="num">${cold}</span>
-                <span class="lbl">มียาเย็น</span>
-            </div>
-        </div>`;
-}
-
-btnStart.addEventListener('click', async () => {
-    if (!elSelect.value) {
-        await showAlert('กรุณาเลือกชื่อเภสัชกรครับ');
-        return;
+    if (autoSaveStatus) {
+        autoSaveStatus.classList.remove('hidden');
+        autoSaveStatus.innerText = 'AUTO-SAVE ON';
     }
+    renderWards(false);
+}
+
+btnStart.addEventListener('click', () => {
+    if (!elSelect.value) return alert("กรุณาเลือกชื่อเภสัชกรครับ");
     state.pharmacist = elSelect.value;
     state.startTime = new Date().toISOString();
-    state.endTime = null; 
+    state.endTime = null;
     state.wardData = {};
-    state.coldMeds = {}; 
-    state.calledWards = {}; 
-    saveState(); 
+    state.coldMeds = {};
+    state.calledWards = {};
+    activeWorkTab = 'all';
+    sortMode = 'priority';
+    saveState();
     renderWorkUI();
-    setupMidnightTimer(); // จับเวลาเที่ยงคืนเมื่อเริ่มงาน
+    setupMidnightTimer();
 });
 
 btnEnd.addEventListener('click', async () => {
-    const ok = await showConfirm(shiftSummaryHtml(), 'ยืนยันจบเวรและบันทึก', { danger: true });
-    if (!ok) return;
+    if (isFinalizing) return;
 
-    state.endTime = new Date().toISOString();
-    saveState();
-    if(midnightTimer) clearTimeout(midnightTimer); // ยกเลิกการจับเวลาเที่ยงคืนเพราะกดจบงานเองแล้ว
-    
-    const syncStatus = document.getElementById('syncStatus');
-    syncStatus.innerText = "⏳ กำลังบันทึกข้อมูล...";
+    const pendingWards = wards.filter(w => !state.wardData[w]);
+    let confirmMsg = `🎉 รับยาครบทั้ง ${wards.length} Ward แล้ว!\nยืนยันจบเวรและบันทึกข้อมูล?`;
 
-    const payload = {
-        date: new Date().toLocaleDateString('th-TH'),
-        pharmacist: state.pharmacist,
-        startTime: new Date(state.startTime).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
-        endTime: new Date(state.endTime).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
-        wardData: JSON.stringify(state.wardData)
-    };
+    if (pendingWards.length > 0) {
+        confirmMsg = `⚠️ ยังมี ${pendingWards.length} Ward ที่ยังไม่ได้รับยา:\n• ${pendingWards.join('\n• ')}\n\nยืนยันจบเวรและบันทึกข้อมูลเลยหรือไม่?`;
+    }
 
-    try {
-        await fetch(GOOGLE_SHEET_WEB_APP_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-        syncStatus.innerText = "✅ บันทึกสำเร็จ!";
-        await showAlert('<p>บันทึกข้อมูลเรียบร้อยแล้วครับ</p>', 'บันทึกสำเร็จ');
-        localStorage.removeItem('shiftState');
-        location.reload();
-    } catch (error) {
-        syncStatus.innerText = "❌ บันทึกไม่สำเร็จ โปรดลองใหม่";
-        await showAlert('<p>บันทึกไม่สำเร็จ โปรดลองใหม่อีกครั้งครับ<br>ข้อมูลเวรในเครื่องยังอยู่ ไม่ได้ถูกลบ</p>', 'บันทึกไม่สำเร็จ');
-        state.endTime = null;
+    if (confirm(confirmMsg)) {
+        isFinalizing = true;
+        state.endTime = new Date().toISOString();
         saveState();
-        if (typeof setupMidnightTimer === 'function') setupMidnightTimer();
+        if (midnightTimer) clearTimeout(midnightTimer);
+
+        const syncStatus = document.getElementById('syncStatus');
+        syncStatus.innerText = "⏳ กำลังบันทึกข้อมูล...";
+        btnEnd.disabled = true;
+
+        const payload = {
+            date: new Date(state.startTime).toLocaleDateString('th-TH'),
+            pharmacist: state.pharmacist,
+            startTime: formatTimeObj(new Date(state.startTime)),
+            endTime: formatTimeObj(new Date(state.endTime)),
+            wardData: JSON.stringify(state.wardData),
+            callData: JSON.stringify(buildCallDataPayload())
+        };
+
+        try {
+            await fetch(GOOGLE_SHEET_WEB_APP_URL, {
+                method: 'POST', mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            syncStatus.innerText = "✅ บันทึกสำเร็จ!";
+            setTimeout(() => {
+                localStorage.removeItem('shiftState');
+                location.reload();
+            }, 1800);
+        } catch (error) {
+            isFinalizing = false;
+            btnEnd.disabled = false;
+            state.endTime = null;
+            saveState();
+            syncStatus.innerText = "❌ บันทึกไม่สำเร็จ โปรดลองใหม่";
+        }
     }
-});
-
-function setupPwaInstall() {
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-    }
-
-    const installBtn = document.getElementById('installAppBtn');
-    const iosHint = document.getElementById('iosInstallHint');
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        if (installBtn && !isStandalone) installBtn.classList.remove('hidden');
-    });
-
-    if (installBtn) {
-        installBtn.addEventListener('click', async () => {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            await deferredInstallPrompt.userChoice.catch(() => {});
-            deferredInstallPrompt = null;
-            installBtn.classList.add('hidden');
-        });
-    }
-
-    if (iosHint && isIos && !isStandalone) {
-        iosHint.classList.remove('hidden');
-    }
-
-    window.addEventListener('appinstalled', () => {
-        if (installBtn) installBtn.classList.add('hidden');
-        deferredInstallPrompt = null;
-    });
-}
-
-
-document.getElementById('adminPass').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') document.getElementById('loginBtn').click();
 });
 
 /* ================= Dashboard Admin & Stats ================= */
@@ -535,48 +613,43 @@ const tabOverviewContent = document.getElementById('overviewTabContent');
 const tabDailyContent = document.getElementById('dailyTabContent');
 
 btnTabOverview.addEventListener('click', () => {
-    btnTabOverview.classList.replace('outline', 'active-tab');
-    btnTabDaily.classList.replace('active-tab', 'outline');
+    btnTabOverview.classList.add('active-tab');
+    btnTabDaily.classList.remove('active-tab');
     tabOverviewContent.classList.remove('hidden');
     tabDailyContent.classList.add('hidden');
 });
 
 btnTabDaily.addEventListener('click', () => {
-    btnTabDaily.classList.replace('outline', 'active-tab');
-    btnTabOverview.classList.replace('active-tab', 'outline');
+    btnTabDaily.classList.add('active-tab');
+    btnTabOverview.classList.remove('active-tab');
     tabDailyContent.classList.remove('hidden');
     tabOverviewContent.classList.add('hidden');
 });
 
 document.getElementById('loginBtn').addEventListener('click', async () => {
     const pass = document.getElementById('adminPass').value;
-    if(!pass) {
-        await showAlert('กรุณาใส่รหัสผ่านครับ');
-        return;
-    }
+    if (!pass) return alert("กรุณาใส่รหัสผ่าน");
     const loginStatus = document.getElementById('loginStatus');
     loginStatus.innerText = "⏳ กำลังดึงข้อมูล...";
-    
+
     try {
         const response = await fetch(`${GOOGLE_SHEET_WEB_APP_URL}?action=login&pass=${encodeURIComponent(pass)}`);
         const result = await response.json();
 
-        if(result.status === "success") {
+        if (result.status === "success") {
             dashboardRawData = result.data;
             document.getElementById('loginSection').classList.add('hidden');
             document.getElementById('dashboardSection').classList.remove('hidden');
             document.getElementById('adminPass').value = '';
             loginStatus.innerText = '';
-            
+
             calculateDashboardStats();
             populateDailySelect();
         } else {
             loginStatus.innerText = "❌ รหัสผ่านไม่ถูกต้อง";
-            await showAlert('รหัสผ่านไม่ถูกต้องครับ', 'เข้าสู่ระบบไม่สำเร็จ');
         }
-    } catch(err) {
+    } catch (err) {
         loginStatus.innerText = "❌ เชื่อมต่อล้มเหลว";
-        await showAlert('เชื่อมต่อไม่สำเร็จ โปรดลองใหม่อีกครั้งครับ', 'เชื่อมต่อล้มเหลว');
     }
 });
 
@@ -585,26 +658,52 @@ document.getElementById('dashFilterPharmacist').addEventListener('change', calcu
 
 function extractTime(str) {
     if (!str) return null;
-    const match = String(str).match(/(\d+):(\d+)/);
-    return match ? { h: parseInt(match[1], 10), m: parseInt(match[2], 10), raw: `${match[1].padStart(2, '0')}:${match[2].padStart(2, '0')}` } : null;
+    const match = String(str).match(/(\d{1,2})[:.](\d{2})/);
+    return match ? {
+        h: parseInt(match[1], 10),
+        m: parseInt(match[2], 10),
+        raw: `${match[1].padStart(2, '0')}:${match[2].padStart(2, '0')}`
+    } : null;
+}
+
+// ดึงแผนที่ Response Time ของ 1 แถว (ใช้คอลัมน์ G ก่อน ถ้าไม่มีค่อยคำนวณจาก F + E)
+function getRowResponseMap(row) {
+    const wardData = parseJsonSafe(row[4]);
+    const callData = parseJsonSafe(row[5]);
+    const savedResp = parseJsonSafe(row[6]);
+
+    const result = {};
+    wards.forEach(w => {
+        if (savedResp[w] !== undefined && savedResp[w] !== '' && !isNaN(Number(savedResp[w]))) {
+            if (String(wardData[w] || '').trim() !== '23:59') {
+                result[w] = Number(savedResp[w]);
+            }
+        } else if (callData[w] && wardData[w]) {
+            const diff = calcDiffMins(callData[w], wardData[w]);
+            if (diff !== null) result[w] = diff;
+        }
+    });
+    return result;
 }
 
 function calculateDashboardStats() {
-    const daysLimit = parseInt(document.getElementById('dashFilterTime').value);
+    const daysLimit = parseInt(document.getElementById('dashFilterTime').value, 10);
     const pharFilter = document.getElementById('dashFilterPharmacist').value;
-    
+
     let filteredData = dashboardRawData.slice(1);
     const now = new Date();
-    
-    filteredData = filteredData.filter(row => {
-        if(!row[0]) return false;
-        if(pharFilter !== 'all' && row[1] !== pharFilter) return false;
 
-        const dateParts = String(row[0]).split('/'); 
-        if(dateParts.length === 3) {
-            let rowDate = new Date(dateParts[2]-543, dateParts[1]-1, dateParts[0]);
+    filteredData = filteredData.filter(row => {
+        if (!row[0]) return false;
+        if (pharFilter !== 'all' && row[1] !== pharFilter) return false;
+
+        const dateParts = String(row[0]).split('/');
+        if (dateParts.length === 3) {
+            let year = parseInt(dateParts[2], 10);
+            if (year > 2400) year -= 543;
+            const rowDate = new Date(year, parseInt(dateParts[1], 10) - 1, parseInt(dateParts[0], 10));
             const diffDays = (now - rowDate) / (1000 * 60 * 60 * 24);
-            if(diffDays > daysLimit) return false;
+            if (diffDays > daysLimit) return false;
         }
         return true;
     });
@@ -613,128 +712,191 @@ function calculateDashboardStats() {
     const wardSec = document.getElementById('wardStatsSection');
     const leaderSec = document.getElementById('pharmacistLeaderboard');
     const personalSec = document.getElementById('personalHistorySection');
-    
+    const elAvgResp = document.getElementById('statAvgResponse');
+
     document.getElementById('statTotalShifts').innerText = filteredData.length;
 
-    if(pharFilter === 'all') {
+    // คำนวณเวลาปฏิบัติงานเฉลี่ยและ Response Time เฉลี่ยรวม (ใช้ได้ทั้งภาพรวมและรายบุคคล)
+    let totalShiftMins = 0;
+    let validShiftCount = 0;
+    let totalRespMins = 0;
+    let totalRespCount = 0;
+
+    filteredData.forEach(row => {
+        const startObj = extractTime(row[2]);
+        const endObj = extractTime(row[3]);
+        if (startObj && endObj) {
+            let diff = (endObj.h * 60 + endObj.m) - (startObj.h * 60 + startObj.m);
+            if (diff < 0) diff += 24 * 60;
+            totalShiftMins += diff;
+            validShiftCount++;
+        }
+
+        const respMap = getRowResponseMap(row);
+        for (const w in respMap) {
+            totalRespMins += respMap[w];
+            totalRespCount++;
+        }
+    });
+
+    document.getElementById('statAvgDuration').innerText = validShiftCount > 0
+        ? formatDurationMins(Math.round(totalShiftMins / validShiftCount))
+        : '-';
+    if (elAvgResp) {
+        elAvgResp.innerText = totalRespCount > 0
+            ? formatDurationMins(Math.round(totalRespMins / totalRespCount))
+            : '-';
+    }
+
+    if (pharFilter === 'all') {
         chartsSec.classList.remove('hidden');
         wardSec.classList.remove('hidden');
         leaderSec.classList.remove('hidden');
         personalSec.classList.add('hidden');
-        
-        let wardStats = {};
-        wards.forEach(w => wardStats[w] = { totalMins: 0, count: 0 });
-        let peakHours = {};
-        let pharCounts = {};
+
+        const wardStats = {};
+        const respStats = {};
+        wards.forEach(w => {
+            wardStats[w] = { totalMins: 0, count: 0 };
+            respStats[w] = { totalMins: 0, count: 0 };
+        });
+        const peakHours = {};
+        const pharCounts = {};
 
         filteredData.forEach(row => {
-            let pName = row[1];
-            if(pName) { pharCounts[pName] = (pharCounts[pName] || 0) + 1; }
+            const pName = row[1];
+            if (pName) pharCounts[pName] = (pharCounts[pName] || 0) + 1;
 
             const startObj = extractTime(row[2]);
-            const wardJsonStr = row[4];
-            if(startObj && wardJsonStr) {
-                try {
-                    const wardData = JSON.parse(wardJsonStr);
-                    let startMins = startObj.h * 60 + startObj.m;
-
-                    for(let w in wardData) {
-                        const wObj = extractTime(wardData[w]);
-                        if(wObj) {
-                            if(wardStats[w]) {
-                                let wardMins = wObj.h * 60 + wObj.m;
-                                if (wardMins < startMins) wardMins += (24 * 60);
-                                wardStats[w].totalMins += (wardMins - startMins);
-                                wardStats[w].count += 1;
-                            }
-                            let hStr = `${wObj.h.toString().padStart(2, '0')}:00`;
-                            peakHours[hStr] = (peakHours[hStr] || 0) + 1;
+            const wardData = parseJsonSafe(row[4]);
+            if (startObj) {
+                const startMins = startObj.h * 60 + startObj.m;
+                for (const w in wardData) {
+                    if (String(wardData[w]).trim() === '23:59') continue;
+                    const wObj = extractTime(wardData[w]);
+                    if (wObj) {
+                        if (wardStats[w]) {
+                            let wardMins = wObj.h * 60 + wObj.m;
+                            if (wardMins < startMins) wardMins += (24 * 60);
+                            wardStats[w].totalMins += (wardMins - startMins);
+                            wardStats[w].count += 1;
                         }
+                        const hStr = `${wObj.h.toString().padStart(2, '0')}:00`;
+                        peakHours[hStr] = (peakHours[hStr] || 0) + 1;
                     }
-                } catch(e) {}
+                }
+            }
+
+            const respMap = getRowResponseMap(row);
+            for (const w in respMap) {
+                if (respStats[w]) {
+                    respStats[w].totalMins += respMap[w];
+                    respStats[w].count += 1;
+                }
             }
         });
 
-        let ranking = [];
-        for(let w in wardStats) {
-            if(wardStats[w].count > 0) {
+        const ranking = [];
+        const respRanking = [];
+        for (const w in wardStats) {
+            if (wardStats[w].count > 0) {
                 ranking.push({ ward: w, avgMins: Math.round(wardStats[w].totalMins / wardStats[w].count) });
+            }
+            if (respStats[w].count > 0) {
+                respRanking.push({
+                    ward: w,
+                    avgMins: Math.round(respStats[w].totalMins / respStats[w].count),
+                    count: respStats[w].count
+                });
             }
         }
         ranking.sort((a, b) => a.avgMins - b.avgMins);
+        respRanking.sort((a, b) => a.avgMins - b.avgMins);
 
         const fastList = document.getElementById('fastestWardsList');
         const slowList = document.getElementById('slowestWardsList');
-        fastList.innerHTML = ''; slowList.innerHTML = '';
+        fastList.innerHTML = '';
+        slowList.innerHTML = '';
 
-        if(ranking.length === 0) {
-            fastList.innerHTML = '<li>ไม่มีข้อมูล</li>'; slowList.innerHTML = '<li>ไม่มีข้อมูล</li>';
+        if (ranking.length === 0) {
+            fastList.innerHTML = '<li>ไม่มีข้อมูล</li>';
+            slowList.innerHTML = '<li>ไม่มีข้อมูล</li>';
         } else {
-            ranking.slice(0, 5).forEach(r => fastList.innerHTML += `<li><strong>${r.ward}</strong> <span style="color:#059669;">(${r.avgMins} นาที)</span></li>`);
-            ranking.slice(-5).reverse().forEach(r => slowList.innerHTML += `<li><strong>${r.ward}</strong> <span style="color:#dc2626;">(${r.avgMins} นาที)</span></li>`);
+            ranking.slice(0, 5).forEach(r => {
+                fastList.innerHTML += `<li><strong>${r.ward}</strong> <span style="color:#059669;">(${r.avgMins} นาที)</span></li>`;
+            });
+            ranking.slice(-5).reverse().forEach(r => {
+                slowList.innerHTML += `<li><strong>${r.ward}</strong> <span style="color:#dc2626;">(${r.avgMins} นาที)</span></li>`;
+            });
         }
 
-        let lBoard = Object.entries(pharCounts).sort((a,b) => b[1] - a[1]);
+        const fastRespList = document.getElementById('fastestResponseList');
+        const slowRespList = document.getElementById('slowestResponseList');
+        if (fastRespList && slowRespList) {
+            fastRespList.innerHTML = '';
+            slowRespList.innerHTML = '';
+            if (respRanking.length === 0) {
+                fastRespList.innerHTML = '<li>ยังไม่มีข้อมูลเวลาโทร</li>';
+                slowRespList.innerHTML = '<li>ยังไม่มีข้อมูลเวลาโทร</li>';
+            } else {
+                respRanking.slice(0, 5).forEach(r => {
+                    fastRespList.innerHTML += `<li><strong>${r.ward}</strong> <span style="color:#0284c7;">(${r.avgMins} น. · ${r.count} ครั้ง)</span></li>`;
+                });
+                respRanking.slice(-5).reverse().forEach(r => {
+                    slowRespList.innerHTML += `<li><strong>${r.ward}</strong> <span style="color:#b91c1c;">(${r.avgMins} น. · ${r.count} ครั้ง)</span></li>`;
+                });
+            }
+        }
+
+        const lBoard = Object.entries(pharCounts).sort((a, b) => b[1] - a[1]);
         const lList = document.getElementById('leaderboardList');
         lList.innerHTML = '';
         lBoard.slice(0, 5).forEach((item, index) => {
-            let medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '👏';
+            const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '👏';
             lList.innerHTML += `<li class="leaderboard-item"><span>${medal} ${item[0]}</span> <strong>${item[1]} เวร</strong></li>`;
         });
 
-        drawCharts(ranking, peakHours);
-
+        drawCharts(ranking, peakHours, respRanking);
     } else {
         chartsSec.classList.add('hidden');
         wardSec.classList.add('hidden');
         leaderSec.classList.add('hidden');
         personalSec.classList.remove('hidden');
 
-        let totalMins = 0;
         let historyHTML = '';
-        
-        filteredData.reverse().forEach(row => {
+        filteredData.slice().reverse().forEach(row => {
             const dateStr = row[0];
             const startObj = extractTime(row[2]);
             const endObj = extractTime(row[3]);
-            const start = startObj ? startObj.raw : '-'; 
+            const start = startObj ? startObj.raw : '-';
             const end = endObj ? endObj.raw : '-';
-            
-            if(startObj && endObj) {
-                let diff = (endObj.h*60 + endObj.m) - (startObj.h*60 + startObj.m);
-                if (diff < 0) diff += 24*60;
-                totalMins += diff;
-            }
 
-            historyHTML += `<div class="history-item"><span>📅 ${dateStr}</span> <span style="color:#059669;">⏱️ ${start} - ${end}</span></div>`;
+            const respMap = getRowResponseMap(row);
+            const respVals = Object.values(respMap);
+            const respTag = respVals.length > 0
+                ? `<span style="color:#dc2626; font-size:0.88rem;"> · 📞 เฉลี่ย ${Math.round(respVals.reduce((a, b) => a + b, 0) / respVals.length)} น.</span>`
+                : '';
+
+            historyHTML += `<div class="history-item"><span>📅 ${dateStr}</span><span><span style="color:#059669;">⏱️ ${start} - ${end}</span>${respTag}</span></div>`;
         });
-        
+
         document.getElementById('shiftHistoryList').innerHTML = historyHTML || '<p class="text-center">ไม่มีข้อมูล</p>';
-        
-        if(filteredData.length > 0) {
-            let avgMins = Math.round(totalMins / filteredData.length);
-            document.getElementById('statAvgDuration').innerText = `${Math.floor(avgMins / 60)} ชม. ${avgMins % 60} นาที`;
-        } else {
-            document.getElementById('statAvgDuration').innerText = "0 ชม. 0 นาที";
-        }
     }
 }
 
-function drawCharts(rankingData, peakHoursData) {
-    if(trendChartInstance) trendChartInstance.destroy();
-    if(peakHourChartInstance) peakHourChartInstance.destroy();
+function drawCharts(rankingData, peakHoursData, respRankingData) {
+    if (trendChartInstance) trendChartInstance.destroy();
+    if (peakHourChartInstance) peakHourChartInstance.destroy();
+    if (responseChartInstance) responseChartInstance.destroy();
 
     const ctxTrend = document.getElementById('trendChart').getContext('2d');
-    const labels = rankingData.map(d => d.ward);
-    const data = rankingData.map(d => d.avgMins);
-    
     trendChartInstance = new Chart(ctxTrend, {
         type: 'bar',
         data: {
-            labels: labels,
+            labels: rankingData.map(d => d.ward),
             datasets: [{
-                label: 'เวลาเฉลี่ย (นาที)',
-                data: data,
+                label: 'เวลาเฉลี่ยนับจากเริ่มเวร (นาที)',
+                data: rankingData.map(d => d.avgMins),
                 backgroundColor: 'rgba(16, 185, 129, 0.6)',
                 borderColor: 'rgba(16, 185, 129, 1)',
                 borderWidth: 1,
@@ -746,15 +908,13 @@ function drawCharts(rankingData, peakHoursData) {
 
     const ctxPeak = document.getElementById('peakHourChart').getContext('2d');
     const sortedHours = Object.keys(peakHoursData).sort();
-    const peakCounts = sortedHours.map(h => peakHoursData[h]);
-
     peakHourChartInstance = new Chart(ctxPeak, {
         type: 'line',
         data: {
             labels: sortedHours,
             datasets: [{
                 label: 'จำนวน Ward ที่มารับยา',
-                data: peakCounts,
+                data: sortedHours.map(h => peakHoursData[h]),
                 backgroundColor: 'rgba(5, 117, 230, 0.2)',
                 borderColor: 'rgba(5, 117, 230, 1)',
                 fill: true,
@@ -763,19 +923,43 @@ function drawCharts(rankingData, peakHoursData) {
         },
         options: { responsive: true, maintainAspectRatio: false }
     });
+
+    const respCanvas = document.getElementById('responseTimeChart');
+    if (respCanvas) {
+        const ctxResp = respCanvas.getContext('2d');
+        responseChartInstance = new Chart(ctxResp, {
+            type: 'bar',
+            data: {
+                labels: respRankingData.map(d => d.ward),
+                datasets: [{
+                    label: 'Response Time เฉลี่ย (นาที)',
+                    data: respRankingData.map(d => d.avgMins),
+                    backgroundColor: 'rgba(239, 68, 68, 0.65)',
+                    borderColor: 'rgba(220, 38, 38, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    }
 }
 
 function populateDailySelect() {
     const select = document.getElementById('dailyDateSelect');
     select.innerHTML = '<option value="">-- เลือกเวรที่ต้องการดู --</option>';
-    
+
     for (let i = dashboardRawData.length - 1; i > 0; i--) {
         const row = dashboardRawData[i];
         if (!row[0]) continue;
         const dateStr = row[0];
         const phar = row[1] ? String(row[1]).split(' ')[0] : 'ไม่ระบุ';
         const start = extractTime(row[2]) ? extractTime(row[2]).raw : '-';
-        
+
         const option = document.createElement('option');
         option.value = i;
         option.innerText = `📅 ${dateStr} | เภสัชกร: ${phar} (เริ่ม ${start})`;
@@ -788,6 +972,7 @@ document.getElementById('dailyDateSelect').addEventListener('change', (e) => {
     const infoContainer = document.getElementById('dailyShiftInfo');
     const noDataMsg = document.getElementById('dailyNoDataMsg');
     const grid = document.getElementById('dailyWardGrid');
+    const dailyRespSummary = document.getElementById('dailyResponseSummary');
 
     if (!rowIdx) {
         infoContainer.classList.add('hidden');
@@ -800,30 +985,55 @@ document.getElementById('dailyDateSelect').addEventListener('change', (e) => {
 
     const row = dashboardRawData[rowIdx];
     document.getElementById('dailyPharName').innerText = `เภสัชกร: ${row[1] || '-'}`;
-    
+
     const startObj = extractTime(row[2]);
     const endObj = extractTime(row[3]);
-    const startStr = startObj ? startObj.raw : '-';
-    const endStr = endObj ? endObj.raw : '-';
-    document.getElementById('dailyShiftTime').innerText = `${startStr} ถึง ${endStr}`;
+    document.getElementById('dailyShiftTime').innerText = `${startObj ? startObj.raw : '-'} ถึง ${endObj ? endObj.raw : '-'}`;
 
-    let parsedWards = {};
-    try { if (row[4]) parsedWards = JSON.parse(row[4]); } catch(err) {}
+    const parsedWards = parseJsonSafe(row[4]);
+    const parsedCalls = parseJsonSafe(row[5]);
+    const respMap = getRowResponseMap(row);
+
+    const respVals = Object.values(respMap);
+    if (dailyRespSummary) {
+        dailyRespSummary.innerText = respVals.length > 0
+            ? `${formatDurationMins(Math.round(respVals.reduce((a, b) => a + b, 0) / respVals.length))} (${respVals.length} Ward)`
+            : 'ยังไม่มีข้อมูลเวลาโทร';
+    }
 
     grid.innerHTML = '';
     wards.forEach(w => {
-        const isCompleted = parsedWards[w] ? true : false;
-        const wTimeObj = isCompleted ? extractTime(parsedWards[w]) : null;
-        const timeDisplay = wTimeObj ? wTimeObj.raw : 'ไม่มารับยา';
-        
-        const phoneDisplay = wardPhones[w] ? `📞 ${wardPhones[w]}` : `📞 -`;
+        const rawPickup = parsedWards[w];
+        const isAutoClosed = String(rawPickup || '').trim() === '23:59';
+        const isCompleted = Boolean(rawPickup) && !isAutoClosed;
+        const wTimeObj = isCompleted ? extractTime(rawPickup) : null;
+        const timeDisplay = isAutoClosed
+            ? '23:59 (ปิดเวร)'
+            : (wTimeObj ? `รับ ${wTimeObj.raw}` : 'ไม่มารับยา');
+
+        const callStr = parsedCalls[w];
+        const respMins = respMap[w];
+        let callHtml = '';
+        if (callStr) {
+            if (respMins !== undefined) {
+                const badgeClass = respMins <= 15 ? 'daily-resp-badge resp-fast' : 'daily-resp-badge';
+                callHtml = `<div class="${badgeClass}">📞 โทร ${callStr} → รอ ${respMins} น.</div>`;
+            } else {
+                callHtml = `<div class="daily-resp-badge resp-miss">📞 โทร ${callStr} (ยังไม่รับ)</div>`;
+            }
+        } else {
+            const phoneDisplay = wardPhones[w] ? `📞 ${wardPhones[w]}` : `📞 -`;
+            callHtml = `<div class="ward-phone" style="font-size:0.8rem; margin-top:4px;">${phoneDisplay}</div>`;
+        }
 
         const card = document.createElement('div');
         card.className = `ward-card readonly ${isCompleted ? 'completed' : ''}`;
         card.innerHTML = `
-            <h3 style="font-size:1.1rem; margin-bottom:5px;">${w}</h3>
-            <div class="time-stamp" style="font-size:1rem; padding:4px; ${!isCompleted ? 'background:rgba(239,68,68,0.2); color:#dc2626;' : ''}">${timeDisplay}</div>
-            <div class="ward-phone" style="font-size:0.85rem; margin-top:5px; color:var(--text-dark); opacity:0.7;">${phoneDisplay}</div>
+            <h3 style="font-size:1rem; margin-bottom:6px;">${w}</h3>
+            <div>
+                <div class="time-stamp" style="font-size:0.88rem; padding:4px; ${!isCompleted ? 'background:rgba(239,68,68,0.2); color:#dc2626;' : ''}">${timeDisplay}</div>
+                ${callHtml}
+            </div>
         `;
         grid.appendChild(card);
     });
